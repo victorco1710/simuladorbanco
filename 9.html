@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Examen: Neurociencia y Neuroaprendizaje</title>
+    <style>
+        :root {
+            --primary: #0a2540;
+            --primary-light: #1e3a8a;
+            --primary-gradient: linear-gradient(135deg, #0a2540 0%, #1e3a8a 100%);
+            --secondary: #3b82f6;
+            --bg-color: #f3f4f6;
+            --card-bg: #ffffff;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --success: #10b981;
+            --error: #ef4444;
+            --warning: #f59e0b;
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            --border-radius: 12px;
+            --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.6;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        h1, h2, h3 { color: var(--primary); font-weight: 700; }
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+        .btn-primary { background: var(--primary-gradient); color: white; box-shadow: var(--shadow-md); }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+        .btn-outline { background: transparent; border: 2px solid var(--primary-light); color: var(--primary-light); }
+        .btn-outline:hover { background: var(--primary-light); color: white; }
+        .btn-warning { background: var(--warning); color: white; }
+        .btn-success { background: var(--success); color: white; }
+        
+        /* Header & Sticky Navbar */
+        .app-header {
+            background: var(--primary-gradient);
+            color: white;
+            padding: 1.5rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: var(--shadow-md);
+        }
+        .app-header h1 { color: white; font-size: 1.5rem; margin: 0; }
+        .btn-home {
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+            backdrop-filter: blur(5px);
+        }
+        .btn-home:hover { background: rgba(255,255,255,0.2); }
+
+        .sticky-navbar {
+            position: sticky;
+            top: 0;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            z-index: 100;
+            padding: 1rem 2rem;
+            border-bottom: 1px solid #e5e7eb;
+            box-shadow: var(--shadow-sm);
+            display: none; /* Hidden on home */
+            justify-content: space-between;
+            align-items: center;
+        }
+        .progress-container { flex-grow: 1; margin: 0 2rem; }
+        .progress-bar-bg { background: #e5e7eb; height: 8px; border-radius: 4px; overflow: hidden; }
+        .progress-bar-fill { background: var(--primary-gradient); height: 100%; width: 0%; transition: width 0.3s ease; }
+        .stats-display { font-weight: 600; color: var(--primary); display: flex; gap: 1.5rem; }
+        .timer { font-family: monospace; font-size: 1.25rem; background: var(--primary-light); color: white; padding: 0.25rem 0.75rem; border-radius: 6px;}
+
+        .container { max-width: 1200px; margin: 2rem auto; padding: 0 1rem; flex-grow: 1; width: 100%; }
+        
+        /* Home Screen */
+        #home-screen { text-align: center; max-width: 800px; margin: 4rem auto; }
+        .mode-cards { display: flex; gap: 2rem; margin-top: 3rem; justify-content: center; flex-wrap: wrap;}
+        .mode-card {
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow-md);
+            flex: 1;
+            min-width: 300px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+        .mode-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-lg); border-color: var(--secondary); }
+        .mode-card h3 { font-size: 1.5rem; margin-bottom: 1rem; }
+        .mode-card p { color: var(--text-muted); margin-bottom: 1.5rem; }
+
+        /* Quiz Layout */
+        #quiz-screen { display: none; gap: 2rem; align-items: start; }
+        .main-content { flex: 3; }
+        .lateral-panel {
+            flex: 1;
+            background: var(--card-bg);
+            padding: 1.5rem;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow-md);
+            position: sticky;
+            top: 100px;
+        }
+
+        /* Question Card */
+        .question-card {
+            background: var(--card-bg);
+            padding: 2.5rem;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow-md);
+            margin-bottom: 2rem;
+            animation: fadeIn 0.4s ease-out;
+        }
+        .question-text { font-size: 1.25rem; font-weight: 600; margin-bottom: 2rem; color: var(--primary); }
+        
+        .options-grid { display: flex; flex-direction: column; gap: 1rem; }
+        .option-label {
+            display: flex;
+            align-items: center;
+            padding: 1rem 1.5rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 1rem;
+            background: #f9fafb;
+        }
+        .option-label:hover { border-color: var(--secondary); background: #f0fdf4; }
+        .option-label input[type="radio"] { margin-right: 1rem; transform: scale(1.2); accent-color: var(--primary); }
+        .option-label.selected { border-color: var(--primary); background: #eff6ff; box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2); }
+        .option-label.correct { border-color: var(--success); background: #ecfdf5; color: #065f46;}
+        .option-label.incorrect { border-color: var(--error); background: #fef2f2; color: #991b1b;}
+
+        /* Controls */
+        .controls { display: flex; justify-content: space-between; margin-top: 2rem; align-items: center; flex-wrap: wrap; gap: 1rem;}
+        
+        /* Lateral Grid */
+        .grid-title { font-size: 1.1rem; margin-bottom: 1rem; text-align: center; border-bottom: 1px solid #e5e7eb; padding-bottom: 0.5rem;}
+        .question-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 0.5rem; }
+        .grid-btn {
+            aspect-ratio: 1;
+            border: 1px solid #d1d5db;
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--text-muted);
+            transition: all 0.2s;
+        }
+        .grid-btn:hover { background: #e5e7eb; }
+        .grid-btn.active { border: 2px solid var(--primary); background: var(--primary); color: white; }
+        .grid-btn.answered { background: #dbeafe; color: var(--primary-light); border-color: #bfdbfe; }
+        .grid-btn.marked { background: #fef3c7; color: #b45309; border-color: #fde68a; }
+
+        /* Feedback Panel */
+        .feedback-panel {
+            display: none;
+            margin-top: 1.5rem;
+            padding: 1.5rem;
+            border-radius: 8px;
+            border-left: 5px solid;
+            background: #f8fafc;
+            animation: slideDown 0.3s ease-out;
+        }
+        .feedback-panel.show { display: block; }
+        .feedback-panel.success { border-left-color: var(--success); }
+        .feedback-panel.error { border-left-color: var(--error); }
+        .feedback-ref { font-size: 0.85rem; color: var(--text-muted); margin-top: 0.5rem; font-style: italic; }
+
+        #results-screen { display: none; text-align: center; max-width: 900px; margin: 0 auto; }
+        .results-card { background: var(--card-bg); padding: 3rem; border-radius: var(--border-radius); box-shadow: var(--shadow-lg); }
+        
+        /* SVG Circle */
+        .circular-chart { display: block; margin: 0 auto; max-width: 200px; max-height: 200px; }
+        .circle-bg { fill: none; stroke: #e5e7eb; stroke-width: 3.8; }
+        .circle { fill: none; stroke-width: 2.8; stroke-linecap: round; transition: stroke-dasharray 1.5s ease-out; }
+        .percentage { fill: var(--primary); font-family: sans-serif; font-size: 0.5em; text-anchor: middle; font-weight: bold; }
+        .pass-text { font-size: 1.5rem; font-weight: bold; margin: 1.5rem 0; }
+        .status-pass { color: var(--success); }
+        .status-fail { color: var(--error); }
+
+        .stats-summary { display: flex; justify-content: center; gap: 2rem; margin-bottom: 2rem; flex-wrap: wrap;}
+        .stat-box { background: #f9fafb; padding: 1rem 2rem; border-radius: 8px; border: 1px solid #e5e7eb; }
+        .stat-box span { display: block; font-size: 1.5rem; font-weight: 700; color: var(--primary); }
+
+        .review-list { text-align: left; margin-top: 3rem; display: flex; flex-direction: column; gap: 1.5rem; }
+        .review-item { background: #f9fafb; padding: 1.5rem; border-radius: 8px; border: 1px solid #e5e7eb; }
+        .review-item h4 { margin-bottom: 0.5rem; color: var(--primary); }
+        .review-answer { margin-bottom: 0.5rem; }
+        .review-answer.correct { color: var(--success); font-weight: 600; }
+        .review-answer.wrong { color: var(--error); text-decoration: line-through; }
+        .review-explanation { background: white; padding: 1rem; border-radius: 6px; border-left: 4px solid var(--primary-light); font-size: 0.9rem;}
+
+        footer {
+            text-align: center;
+            padding: 2rem;
+            margin-top: auto;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            background: white;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        /* Animations & Media Queries */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes slideDown { from { opacity: 0; height: 0; } to { opacity: 1; height: auto; } }
+
+        @media (max-width: 900px) {
+            #quiz-screen { flex-direction: column; }
+            .lateral-panel { position: static; width: 100%; }
+            .sticky-navbar { flex-direction: column; gap: 1rem; }
+            .progress-container { width: 100%; margin: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="app-header">
+        <h1>Neurociencia y Neuroaprendizaje</h1>
+        <button class="btn btn-home" onclick="returnToHome()">
+            <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+            INICIO
+        </button>
+    </header>
+
+    <div class="sticky-navbar" id="sticky-nav">
+        <div class="stats-display">
+            <span id="nav-mode-label">Modo</span>
+            <span id="nav-question-count">Pregunta 1/10</span>
+        </div>
+        <div class="progress-container">
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill" id="progress-bar"></div>
+            </div>
+        </div>
+        <div class="timer" id="timer-display">--:--</div>
+    </div>
+
+    <main class="container">
+        <section id="home-screen">
+            <h2>Simulador de Examen de Ascenso</h2>
+            <p>Basado en el libro "Neurociencia Neuroaprendizaje" de Marilina Rotger. Selecciona una modalidad para comenzar.</p>
+            
+            <div class="mode-cards">
+                <div class="mode-card" onclick="startQuiz('practica')">
+                    <h3>Modo Práctica</h3>
+                    <p>Ideal para el estudio. Recibirás retroalimentación inmediata, justificación técnica y referencia del libro tras cada respuesta.</p>
+                    <button class="btn btn-primary">Iniciar Práctica</button>
+                </div>
+                <div class="mode-card" onclick="startQuiz('simulacro')">
+                    <h3>Modo Simulacro</h3>
+                    <p>Evaluación formal contra reloj. Sin retroalimentación inmediata. Podrás marcar preguntas y ver estadísticas al finalizar.</p>
+                    <button class="btn btn-outline">Iniciar Simulacro</button>
+                </div>
+            </div>
+        </section>
+
+        <section id="quiz-screen">
+            <div class="main-content">
+                <div class="question-card">
+                    <div id="question-text" class="question-text">Cargando pregunta...</div>
+                    <div id="options-container" class="options-grid">
+                        <!-- Options injected via JS -->
+                    </div>
+
+                    <div id="feedback-container" class="feedback-panel">
+                        <strong id="feedback-title"></strong>
+                        <p id="feedback-text"></p>
+                        <p id="feedback-ref" class="feedback-ref"></p>
+                    </div>
+
+                    <div class="controls">
+                        <button class="btn btn-outline" id="btn-prev" onclick="prevQuestion()">Anterior</button>
+                        <div style="display:flex; gap: 1rem;">
+                            <button class="btn btn-warning" id="btn-mark" onclick="toggleMark()" style="display:none;">Marcar Revisión</button>
+                            <button class="btn btn-success" id="btn-check" onclick="checkAnswer()" style="display:none;">Comprobar</button>
+                        </div>
+                        <button class="btn btn-primary" id="btn-next" onclick="nextQuestion()">Siguiente</button>
+                        <button class="btn btn-primary" id="btn-finish" onclick="finishQuiz()" style="display:none;">Finalizar Examen</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="lateral-panel">
+                <div class="grid-title">Panel de Navegación</div>
+                <div id="question-grid" class="question-grid">
+                    <!-- Grid buttons injected via JS -->
+                </div>
+                <div style="margin-top: 1.5rem; font-size: 0.85rem; color: var(--text-muted);">
+                    <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.25rem;"><span style="width:12px; height:12px; background:#dbeafe; border:1px solid #bfdbfe; display:inline-block;"></span> Respondida</div>
+                    <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.25rem;" id="legend-marked"><span style="width:12px; height:12px; background:#fef3c7; border:1px solid #fde68a; display:inline-block;"></span> Marcada para revisión</div>
+                    <div style="display:flex; align-items:center; gap:0.5rem;"><span style="width:12px; height:12px; background:white; border:1px solid #d1d5db; display:inline-block;"></span> Sin responder</div>
+                </div>
+            </div>
+        </section>
+
+        <section id="results-screen">
+            <div class="results-card">
+                <h2>Reporte de Resultados</h2>
+                <div style="margin: 2rem 0;">
+                    <svg viewBox="0 0 36 36" class="circular-chart">
+                        <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        <path class="circle" id="result-circle" stroke-dasharray="0, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        <text x="18" y="20.35" class="percentage" id="result-percentage">0%</text>
+                    </svg>
+                </div>
+                <div id="pass-fail-text" class="pass-text"></div>
+                
+                <div class="stats-summary">
+                    <div class="stat-box">Aciertos <span id="stat-correct">0</span></div>
+                    <div class="stat-box">Errores <span id="stat-incorrect">0</span></div>
+                    <div class="stat-box">Omisiones <span id="stat-omitted">0</span></div>
+                    <div class="stat-box">Tiempo <span id="stat-time">00:00</span></div>
+                </div>
+
+                <button class="btn btn-primary" onclick="returnToHome()">Volver al Inicio</button>
+
+                <div id="review-list" class="review-list">
+                    <!-- Detailed review injected via JS -->
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        Créditos: camino hacia la excelencia-67366949
+    </footer>
+
+    <script>
+        /**
+         * Base de Datos de Preguntas.
+         * Cada pregunta contiene la respuesta correcta y 3 distractores de alta complejidad
+         * elaborados a partir de los conceptos de neuroeducación para simular un examen real.
+         */
+        const rawDatabase = [
+            {
+                q: "¿Quién fue el primer científico en proponer la plasticidad en la fuerza y el número de las conexiones neuronales como base del aprendizaje y la memoria?",
+                c: "Santiago Ramón y Cajal.",
+                d: ["Donald Hebb, mediante la teoría de la asamblea celular.", "Paul D. MacLean, al estructurar el modelo del cerebro triuno.", "Michael Posner, al investigar las redes atencionales."],
+                ref: "Capítulo 6, página 52"
+            },
+            {
+                q: "Desde la neurociencia educativa, cuando la amígdala detecta una amenaza activa una respuesta de lucha liberando cortisol y adrenalina. ¿De qué formas puede manifestarse dicha reacción en el aula?",
+                c: "Activa la hormona del estrés, disminuyendo la capacidad de aprendizaje, produciendo frustración, confusión o aburrimiento (fuga o lucha).",
+                d: ["Estimula el lóbulo frontal, induciendo un estado de hipervigilancia cognitiva que facilita la memorización mecánica.", "Promueve la secreción de oxitocina para generar vínculos de dependencia defensiva entre los estudiantes.", "Activa la corteza cingulada anterior, focalizando la atención ejecutiva exclusivamente en la amenaza académica."],
+                ref: "Capítulo 3, página 31. Reacciones amigdalinas de fuga o lucha."
+            },
+            {
+                q: "Un maestro diseña un aula con normas claras. ¿Por qué el funcionamiento de la amígdala influye de manera determinante en el aprendizaje profundo?",
+                c: "Porque procesa las reacciones emocionales y determina si el ambiente es seguro o amenazante, facilitando o bloqueando el paso de información a las áreas cognitivas.",
+                d: ["Porque regula el Sistema Activador Reticular Ascendente (SARA), controlando directamente la cantidad de estímulos visuales que ingresan.", "Porque es la estructura principal responsable de la Potenciación a Largo Plazo (PLP) en la memoria declarativa.", "Porque sintetiza la dopamina necesaria para mantener los periodos atencionales de UPTIME prolongados."],
+                ref: "Capítulo 3. Entornos amenazantes activan respuestas de lucha o fuga."
+            },
+            {
+                q: "Desde la neurociencia del aprendizaje, la depresión y la violencia son clasificadas como emociones de tipo:",
+                c: "Secundarias y negativas.",
+                d: ["Primarias y adaptativas.", "Básicas e innatas.", "Terciarias y de supervivencia."],
+                ref: "Capítulo 2, página 22 / Capítulo 7."
+            },
+            {
+                q: "Según la neurociencia, del total de treinta mil genes del genoma humano, ¿cuántos están encargados de modelar el cerebro?",
+                c: "Trece mil (13.000).",
+                d: ["Diez mil (10.000).", "Veinte mil (20.000).", "Cinco mil (5.000)."],
+                ref: "Capítulo 6, página 51."
+            },
+            {
+                q: "¿Cuáles son tips que favorecen el equilibrio del sistema límbico mediante la modulación de serotonina y dopamina?",
+                c: "Sentir tu emoción, rodearte de olores agradables, recordar momentos felices, hacer ejercicio y evitar el pensamiento rumiante.",
+                d: ["Aumentar la carga cognitiva, reducir las pausas activas, fomentar la competitividad e inhibir la gesticulación.", "Consumir glucosa refinada, mantener posturas estáticas, evitar el contacto visual y priorizar el trabajo individual.", "Suprimir la emoción primaria, racionalizar el miedo, aislarse del grupo social y memorizar datos biográficos."],
+                ref: "Capítulo 2, páginas 26-27."
+            },
+            {
+                q: "Desde la neurociencia, ¿qué son los neurotransmisores y por qué su funcionamiento es determinante para la práctica pedagógica?",
+                c: "Son sustancias químicas que transmiten señales en la sinapsis; si sabemos activarlos generan placer o motivación que facilitan el aprendizaje.",
+                d: ["Son estructuras anatómicas del neocórtex que almacenan la memoria de trabajo a corto plazo.", "Son impulsos eléctricos de la sustancia blanca que mielinizan los axones durante la primera infancia.", "Son glándulas endócrinas que secretan hormonas reguladoras exclusivas del sistema nervioso periférico."],
+                ref: "Capítulo 4, páginas 35 y 38."
+            },
+            {
+                q: "Un estudiante reacciona con bloqueo ante una pregunta frente a sus compañeros. ¿Qué sistema cerebral regula estas respuestas afectivas y condiciona el acceso cognitivo?",
+                c: "El sistema límbico o cerebro emocional.",
+                d: ["El sistema límbico inferior o tronco encefálico.", "El neocórtex o cerebro racional.", "El sistema reticular descendente parietal."],
+                ref: "Capítulo 1, página 12 / Capítulo 2."
+            },
+            {
+                q: "¿Cómo se denomina en neurociencia al sistema que regula la velocidad, el contenido y el tipo de información que transita hacia el sistema límbico y cerebro superior?",
+                c: "SARA (Sistema Activador Reticular Ascendente).",
+                d: ["PLP (Potenciación a Largo Plazo).", "Circuito DAS (Dopamina, Adrenalina, Serotonina).", "Sistema Nervioso Parasimpático Atencional."],
+                ref: "Capítulo 6, página 59."
+            },
+            {
+                q: "Una maestra incluye actividades con elementos de novedad y sorpresa. ¿Qué sustancia química se libera predominantemente en el cerebro?",
+                c: "Dopamina.",
+                d: ["Cortisol.", "Oxitocina.", "Melatonina."],
+                ref: "Capítulo 9, página 88. Al cerebro le gusta la novedad."
+            },
+            {
+                q: "¿Cómo se denomina al proceso de reconocer la emoción a través de la sensación corporal, asignándole un nombre e intensidad mediante los lóbulos prefrontales?",
+                c: "Sentimiento.",
+                d: ["Reacción somática.", "Emoción secundaria.", "Catarsis cognitiva."],
+                ref: "Capítulo 2, página 24."
+            },
+            {
+                q: "Según el neuroaprendizaje, ¿qué condiciones requiere el cerebro racional para funcionar correctamente?",
+                c: "Necesita motivación, novedad, desafíos, estímulos externos/internos y aprendizaje a través de la acción.",
+                d: ["Necesita rutinas estrictas, repetición mecánica sin variaciones y silencio absoluto en el aula.", "Requiere altos niveles de adrenalina, competencia intergrupal y evaluación sumativa constante.", "Depende exclusivamente de la maduración genética, independientemente del estímulo ambiental."],
+                ref: "Capítulo 5, página 49."
+            },
+            {
+                q: "Una característica funcional primaria del cerebro reptiliano es:",
+                c: "Regular acciones y funciones básicas como el latir del corazón y respirar; es la parte más instintiva.",
+                d: ["Procesar el lenguaje simbólico y las matemáticas complejas.", "Regular los lazos afectivos, la empatía y la inteligencia interpersonal.", "Almacenar la memoria semántica de los aprendizajes académicos."],
+                ref: "Capítulo 1, página 12."
+            },
+            {
+                q: "Según el modelo del «Cerebro triuno», ¿en qué consiste el sentido de territorialidad otorgado por el cerebro reptiliano?",
+                c: "Defensa del territorio exterior (lucha por posesiones/ideas) y el territorio interior (fuga).",
+                d: ["Capacidad de mapeo espacial para la resolución de problemas geométricos en el neocórtex.", "Organización jerárquica de la información en mapas mentales dentro del hipocampo.", "Identificación empática con el grupo social cercano mediante neuronas espejo."],
+                ref: "Capítulo 1, página 12."
+            },
+            {
+                q: "¿Cuáles son las dos características más importantes del cerebro humano que le permitieron sobrevivir y adaptarse a cambios artificiales?",
+                c: "Plasticidad y Supervivencia.",
+                d: ["Racionalidad y Lenguaje.", "Memoria y Motricidad fina.", "Percepción y Pensamiento abstracto."],
+                ref: "Capítulo 1, página 15."
+            },
+            {
+                q: "¿Qué cambios fisiológicos produce la liberación de noradrenalina en el organismo durante el aprendizaje?",
+                c: "Aumenta el ritmo cardíaco y la presión arterial, controlando el enfoque y la atención.",
+                d: ["Disminuye la frecuencia respiratoria e induce un estado de relajación profunda (DOWNTIME).", "Inhibe la respuesta motora para concentrar la energía en la corteza visual.", "Reduce los niveles de glucosa en sangre para evitar la sobreestimulación sináptica."],
+                ref: "Capítulo 4, página 37."
+            },
+            {
+                q: "¿Cuál es el efecto de anticipar los contenidos mediante una agenda visible organizada?",
+                c: "Relaja el cerebro, ayuda a bajar la ansiedad; los estudiantes se muestran pacientes, preparados y motivados.",
+                d: ["Activa la amígdala al anticipar evaluaciones, generando un estrés beneficioso para la memoria a corto plazo.", "Sobrecarga la memoria de trabajo, impidiendo la consolidación de aprendizajes previos.", "Genera aburrimiento al eliminar el factor sorpresa, reduciendo drásticamente la secreción de dopamina."],
+                ref: "Capítulo 10, página 88."
+            },
+            {
+                q: "¿Por qué el maestro debe retomar los contenidos trabajados incorporando variaciones o nuevos ejemplos (repetición con novedad)?",
+                c: "Para que el aprendizaje pase de la memoria de trabajo a la memoria a largo plazo (repitiendo de 7 a 10 veces).",
+                d: ["Para automatizar respuestas condicionadas a nivel del tronco encefálico.", "Para evitar la poda neuronal de los circuitos límbicos primarios.", "Para agotar las reservas de glutamato y forzar el descanso sináptico."],
+                ref: "Capítulo 1, página 18 y Capítulo 10, página 87."
+            },
+            {
+                q: "¿Qué revela la habilidad para andar en bicicleta frente a la dificultad de explicarlo verbalmente sobre la organización de la memoria?",
+                c: "Andar en bicicleta es memoria implícita/procedimental; explicarlo es memoria explícita/declarativa. Existen diferentes canales de aprendizaje.",
+                d: ["Andar en bicicleta usa memoria semántica, mientras que la explicación requiere memoria episódica.", "Andar en bicicleta es una función del lóbulo frontal, explicarlo depende exclusivamente del cerebelo.", "Andar en bicicleta demuestra plasticidad negativa, y explicarlo es plasticidad positiva."],
+                ref: "Capítulo 6, página 57."
+            },
+            {
+                q: "Un maestro identifica que sus estudiantes se encuentran en el período de mayor activación y receptividad cerebral. ¿Cómo se denomina este estado y qué requiere?",
+                c: "Estado UPTIME; requiere atención y percepción activa de estímulos.",
+                d: ["Estado DOWNTIME; requiere reflexión interna y cierre de ojos.", "Estado SARA; requiere inhibición motora y lectura silenciosa.", "Estado REM; requiere consolidación de redes neuronales inconscientes."],
+                ref: "Capítulo 6, página 59."
+            },
+            {
+                q: "¿En qué grupos principales se divide la memoria a largo plazo según la neurociencia cognitiva?",
+                c: "En declarativa (o explícita) e implícita (o procedimental).",
+                d: ["En memoria semántica y memoria de trabajo episódica.", "En memoria visual a corto plazo y memoria auditiva profunda.", "En memoria amigdalina (emocional) y cortical (racional)."],
+                ref: "Capítulo 6, páginas 56-57."
+            },
+            {
+                q: "¿Por qué se recomienda incorporar actividades cortas de neuroacción que requieran movimiento del cuerpo en el aula?",
+                c: "Generan dopamina, evitan la sensación de peligro y favorecen la conducción de información a través de la amígdala al córtex.",
+                d: ["Porque el ejercicio físico agota las reservas de cortisol, forzando al cerebro a entrar en un estado de letargo receptivo.", "Para activar exclusivamente las inteligencias corporales-kinestésicas, suprimiendo las áreas lingüísticas.", "Porque aumentan la temperatura corporal, lo cual dilata los vasos sanguíneos del hipocampo directamente."],
+                ref: "Capítulo 4, página 37."
+            },
+            {
+                q: "En el proceso de enseñanza, antes de llegar a las redes cognitivas racionales (neocórtex), ¿por qué estructuras debe pasar obligatoriamente la información?",
+                c: "Por las redes instintivas emocionales (cerebros reptiliano y mamífero).",
+                d: ["Por el cerebelo y la médula espinal exclusivamente.", "Por el área de Wernicke y el área de Broca.", "Por la corteza visual occipital primaria y secundaria."],
+                ref: "Capítulo 3, página 33."
+            },
+            {
+                q: "¿Cómo se denomina al proceso natural en el que el organismo elimina conexiones poco utilizadas para optimizar la capacidad cerebral?",
+                c: "Poda neuronal (o poda de axones).",
+                d: ["Apoptosis sináptica acelerada.", "Degeneración dendrítica selectiva.", "Plasticidad neurotóxica."],
+                ref: "Capítulo 6, página 53."
+            },
+            {
+                q: "¿Qué beneficio específico aportan los «recreos cerebrales» (pausas de 10-15 segundos cada 20 minutos) en la dinámica del aula?",
+                c: "Ayudan a recuperar la atención; el cerebro se oxigena y está listo para seguir aprendiendo tras salir del periodo de baja activación.",
+                d: ["Inhiben completamente el sistema límbico para dar paso exclusivo al pensamiento lógico-matemático.", "Inducen un estado de trance hipnótico ligero que facilita la sugestión de conceptos abstractos.", "Aceleran el metabolismo celular para digerir la carga excesiva de neurotransmisores inhibitorios."],
+                ref: "Capítulo 9, página 78."
+            },
+            {
+                q: "Según la neurociencia, ¿qué circuito cerebral se activa secuencialmente ante la sorpresa, la construcción guiada y el logro personal?",
+                c: "El circuito DAS (Dopamina, Noradrenalina, Serotonina).",
+                d: ["El circuito de Papez (Hipocampo, Fórnix, Tálamo).", "El circuito HPA (Hipotálamo, Pituitaria, Adrenal).", "El sistema Gabaérgico de recompensa motora."],
+                ref: "Capítulo 4, página 38."
+            },
+            {
+                q: "Comprender la neurociencia permite al docente diseñar entornos adecuados. ¿Cuál es el postulado fundamental respecto a la evaluación?",
+                c: "Debe entenderse como un proceso de diálogo y mejora sin estrés, utilizando formatos variados para medir la comprensión, no solo la memoria.",
+                d: ["Debe realizarse siempre bajo presión de tiempo para simular los entornos laborales del siglo XXI.", "Debe erradicarse por completo del sistema educativo ya que inevitablemente produce daño neuronal.", "Debe estandarizarse en pruebas de opción múltiple exclusivas para garantizar la objetividad neocortical."],
+                ref: "Capítulo 11, páginas 93 y 103."
+            },
+            {
+                q: "¿En qué consiste la técnica de los «cinco segundos» sugerida en el neuroaprendizaje?",
+                c: "Dar a todos los estudiantes 5 segundos tras una pregunta para responder por escrito simultáneamente antes de socializar.",
+                d: ["Exigir que la respuesta se emita en menos de 5 segundos para entrenar la memoria de trabajo.", "Realizar pausas de 5 segundos exactos entre cada diapositiva para no sobrecargar el sistema visual.", "Contar regresivamente de 5 a 0 para captar la atención de forma autoritaria mediante el sistema reptiliano."],
+                ref: "Capítulo 11, página 99-100."
+            },
+            {
+                q: "Un estudiante extrovertido, con sensibilidad hacia las emociones ajenas y disposición para trabajar en equipo, ¿qué inteligencia manifiesta principalmente?",
+                c: "Inteligencia interpersonal.",
+                d: ["Inteligencia intrapersonal.", "Inteligencia naturalista.", "Inteligencia existencial."],
+                ref: "Capítulo 5, página 46."
+            },
+            {
+                q: "¿A quién se le atribuye el descubrimiento de que una alta estimulación en el hipocampo producía cambios estables de la respuesta post-sináptica (base de la PLP)?",
+                c: "Timothy Bliss.",
+                d: ["Santiago Ramón y Cajal.", "Howard Gardner.", "Daniel Goleman."],
+                ref: "Capítulo 6, página 52."
+            }
+        ];
+
+        let state = {
+            mode: null, // 'practica' or 'simulacro'
+            questions: [],
+            currentIndex: 0,
+            answers: {}, // { index: { selected: num, correct: num, isCorrect: bool } }
+            marked: new Set(),
+            timerInterval: null,
+            timeElapsed: 0,
+            maxTime: 60 * 60, // 60 minutes for simulacro
+            isFinished: false
+        };
+
+        // Utility: Fisher-Yates Shuffle for arrays
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // Initialize quiz
+        function startQuiz(mode) {
+            state.mode = mode;
+            state.currentIndex = 0;
+            state.answers = {};
+            state.marked = new Set();
+            state.timeElapsed = 0;
+            state.isFinished = false;
+
+            // Prepare questions (Shuffle questions and their options)
+            let shuffledRaw = shuffleArray([...rawDatabase]);
+            state.questions = shuffledRaw.map(q => {
+                let options = [
+                    { text: q.c, isCorrect: true },
+                    { text: q.d[0], isCorrect: false },
+                    { text: q.d[1], isCorrect: false },
+                    { text: q.d[2], isCorrect: false }
+                ];
+                return {
+                    text: q.q,
+                    options: shuffleArray(options),
+                    ref: q.ref
+                };
+            });
+
+            // UI Setup
+            document.getElementById('home-screen').style.display = 'none';
+            document.getElementById('quiz-screen').style.display = 'flex';
+            document.getElementById('sticky-nav').style.display = 'flex';
+            
+            document.getElementById('nav-mode-label').innerText = mode === 'practica' ? 'Modo Práctica' : 'Modo Simulacro';
+            
+            // Configure buttons based on mode
+            document.getElementById('btn-check').style.display = mode === 'practica' ? 'block' : 'none';
+            document.getElementById('btn-mark').style.display = mode === 'simulacro' ? 'block' : 'none';
+            document.getElementById('legend-marked').style.display = mode === 'simulacro' ? 'flex' : 'none';
+
+            buildLateralGrid();
+            renderQuestion();
+            startTimer();
+        }
+
+        function returnToHome() {
+            if(!state.isFinished && state.mode !== null) {
+                if(!confirm("¿Estás seguro de que deseas salir? El progreso se perderá.")) return;
+            }
+            clearInterval(state.timerInterval);
+            document.getElementById('home-screen').style.display = 'block';
+            document.getElementById('quiz-screen').style.display = 'none';
+            document.getElementById('results-screen').style.display = 'none';
+            document.getElementById('sticky-nav').style.display = 'none';
+            state.mode = null;
+        }
+
+        function buildLateralGrid() {
+            const grid = document.getElementById('question-grid');
+            grid.innerHTML = '';
+            state.questions.forEach((_, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'grid-btn';
+                btn.innerText = index + 1;
+                btn.onclick = () => goToQuestion(index);
+                btn.id = `grid-btn-${index}`;
+                grid.appendChild(btn);
+            });
+            updateGridUI();
+        }
+
+        function updateGridUI() {
+            state.questions.forEach((_, index) => {
+                const btn = document.getElementById(`grid-btn-${index}`);
+                btn.className = 'grid-btn';
+                if (index === state.currentIndex) btn.classList.add('active');
+                if (state.answers[index]) btn.classList.add('answered');
+                if (state.marked.has(index)) btn.classList.add('marked');
+            });
+            
+            // Update Progress Bar
+            const total = state.questions.length;
+            const answered = Object.keys(state.answers).length;
+            const percent = (answered / total) * 100;
+            document.getElementById('progress-bar').style.width = `${percent}%`;
+            document.getElementById('nav-question-count').innerText = `Pregunta ${state.currentIndex + 1} de ${total}`;
+        }
+
+        function renderQuestion() {
+            const q = state.questions[state.currentIndex];
+            document.getElementById('question-text').innerText = `${state.currentIndex + 1}. ${q.text}`;
+            
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+
+            const currentAnswer = state.answers[state.currentIndex];
+            const isChecked = currentAnswer && currentAnswer.checked; // For practice mode
+
+            q.options.forEach((opt, idx) => {
+                const label = document.createElement('label');
+                label.className = 'option-label';
+                
+                const input = document.createElement('input');
+                input.type = 'radio';
+                input.name = 'q-option';
+                input.value = idx;
+                
+                if (currentAnswer && currentAnswer.selected === idx) {
+                    input.checked = true;
+                    label.classList.add('selected');
+                }
+
+                if (isChecked) {
+                    input.disabled = true;
+                    if (opt.isCorrect) label.classList.add('correct');
+                    if (currentAnswer.selected === idx && !opt.isCorrect) label.classList.add('incorrect');
+                }
+
+                input.addEventListener('change', () => selectOption(idx));
+
+                label.appendChild(input);
+                label.appendChild(document.createTextNode(opt.text));
+                optionsContainer.appendChild(label);
+            });
+
+            // Update Navigation Buttons
+            document.getElementById('btn-prev').disabled = state.currentIndex === 0;
+            
+            const isLast = state.currentIndex === state.questions.length - 1;
+            document.getElementById('btn-next').style.display = isLast ? 'none' : 'block';
+            document.getElementById('btn-finish').style.display = isLast ? 'block' : 'none';
+            
+            // Mark button text
+            const markBtn = document.getElementById('btn-mark');
+            if (state.marked.has(state.currentIndex)) {
+                markBtn.innerText = "Desmarcar";
+                markBtn.classList.replace('btn-warning', 'btn-outline');
+            } else {
+                markBtn.innerText = "Marcar Revisión";
+                markBtn.classList.replace('btn-outline', 'btn-warning');
+            }
+
+            // Practice Mode Feedback
+            const feedbackPanel = document.getElementById('feedback-container');
+            if (state.mode === 'practica' && isChecked) {
+                showFeedback(currentAnswer.isCorrect, q);
+                document.getElementById('btn-check').disabled = true;
+            } else {
+                feedbackPanel.classList.remove('show');
+                document.getElementById('btn-check').disabled = !currentAnswer; // Enable only if selected
+            }
+
+            updateGridUI();
+        }
+
+        function selectOption(idx) {
+            const q = state.questions[state.currentIndex];
+            const isCorrect = q.options[idx].isCorrect;
+            
+            state.answers[state.currentIndex] = {
+                selected: idx,
+                isCorrect: isCorrect,
+                checked: false // Only true when "Comprobar" is clicked in practice
+            };
+
+            // Update local styling immediately
+            document.querySelectorAll('.option-label').forEach((lbl, i) => {
+                lbl.classList.toggle('selected', i === idx);
+            });
+
+            if(state.mode === 'practica') {
+                document.getElementById('btn-check').disabled = false;
+            }
+            
+            updateGridUI();
+        }
+
+        function checkAnswer() {
+            const ans = state.answers[state.currentIndex];
+            if (!ans) return;
+            
+            ans.checked = true;
+            const q = state.questions[state.currentIndex];
+            showFeedback(ans.isCorrect, q);
+            renderQuestion(); // Re-render to show colors and disable inputs
+        }
+
+        function showFeedback(isCorrect, questionObj) {
+            const panel = document.getElementById('feedback-container');
+            const title = document.getElementById('feedback-title');
+            const text = document.getElementById('feedback-text');
+            const ref = document.getElementById('feedback-ref');
+
+            panel.className = 'feedback-panel show ' + (isCorrect ? 'success' : 'error');
+            title.innerText = isCorrect ? "¡Correcto!" : "Incorrecto";
+            title.style.color = isCorrect ? 'var(--success)' : 'var(--error)';
+            
+            // Find correct text
+            const correctText = questionObj.options.find(o => o.isCorrect).text;
+            text.innerHTML = `<strong>Respuesta:</strong> ${correctText}`;
+            ref.innerText = `Referencia: ${questionObj.ref}`;
+        }
+
+        function toggleMark() {
+            if (state.marked.has(state.currentIndex)) {
+                state.marked.delete(state.currentIndex);
+            } else {
+                state.marked.add(state.currentIndex);
+            }
+            renderQuestion();
+        }
+
+        function nextQuestion() {
+            if (state.currentIndex < state.questions.length - 1) {
+                state.currentIndex++;
+                renderQuestion();
+            }
+        }
+
+        function prevQuestion() {
+            if (state.currentIndex > 0) {
+                state.currentIndex--;
+                renderQuestion();
+            }
+        }
+
+        function goToQuestion(idx) {
+            state.currentIndex = idx;
+            renderQuestion();
+        }
+
+        function startTimer() {
+            const display = document.getElementById('timer-display');
+            clearInterval(state.timerInterval);
+            
+            state.timerInterval = setInterval(() => {
+                state.timeElapsed++;
+                
+                let timeToShow = state.mode === 'simulacro' ? state.maxTime - state.timeElapsed : state.timeElapsed;
+                
+                if (state.mode === 'simulacro' && timeToShow <= 0) {
+                    clearInterval(state.timerInterval);
+                    alert("¡Tiempo finalizado!");
+                    finishQuiz(true);
+                    return;
+                }
+
+                let m = Math.floor(timeToShow / 60).toString().padStart(2, '0');
+                let s = (timeToShow % 60).toString().padStart(2, '0');
+                display.innerText = `${m}:${s}`;
+
+                if(state.mode === 'simulacro' && timeToShow < 300) {
+                    display.style.backgroundColor = 'var(--error)'; // Red under 5 mins
+                } else {
+                    display.style.backgroundColor = 'var(--primary-light)';
+                }
+
+            }, 1000);
+        }
+
+        function finishQuiz(force = false) {
+            const answeredCount = Object.keys(state.answers).length;
+            const total = state.questions.length;
+            
+            if (!force && answeredCount < total) {
+                if (!confirm(`Aún tienes ${total - answeredCount} preguntas sin responder. ¿Deseas finalizar el examen de todos modos?`)) {
+                    return;
+                }
+            }
+
+            clearInterval(state.timerInterval);
+            state.isFinished = true;
+            generateResults();
+        }
+
+        function generateResults() {
+            document.getElementById('quiz-screen').style.display = 'none';
+            document.getElementById('sticky-nav').style.display = 'none';
+            const resultsScreen = document.getElementById('results-screen');
+            resultsScreen.style.display = 'block';
+
+            let correctCount = 0;
+            let incorrectCount = 0;
+            let omittedCount = 0;
+            const reviewContainer = document.getElementById('review-list');
+            reviewContainer.innerHTML = '<h3>Revisión Detallada</h3>';
+
+            state.questions.forEach((q, idx) => {
+                const ans = state.answers[idx];
+                const item = document.createElement('div');
+                item.className = 'review-item';
+                
+                let statusText = '';
+                if (!ans) {
+                    omittedCount++;
+                    statusText = '<span style="color:var(--warning)">Omitida</span>';
+                } else if (ans.isCorrect) {
+                    correctCount++;
+                    statusText = '<span style="color:var(--success)">Correcta</span>';
+                } else {
+                    incorrectCount++;
+                    statusText = '<span style="color:var(--error)">Incorrecta</span>';
+                }
+
+                const correctText = q.options.find(o => o.isCorrect).text;
+                let userText = ans ? q.options[ans.selected].text : "No respondida";
+
+                item.innerHTML = `
+                    <h4>${idx + 1}. ${q.text}</h4>
+                    <div style="font-size:0.9rem; margin-bottom:0.5rem;">Resultado: ${statusText}</div>
+                    ${!ans || !ans.isCorrect ? `<div class="review-answer wrong">Tu respuesta: ${userText}</div>` : ''}
+                    <div class="review-answer correct">Respuesta Correcta: ${correctText}</div>
+                    <div class="review-explanation"><strong>Fundamento:</strong> ${q.ref}</div>
+                `;
+                reviewContainer.appendChild(item);
+            });
+
+            // Update Stats
+            document.getElementById('stat-correct').innerText = correctCount;
+            document.getElementById('stat-incorrect').innerText = incorrectCount;
+            document.getElementById('stat-omitted').innerText = omittedCount;
+            
+            let m = Math.floor(state.timeElapsed / 60).toString().padStart(2, '0');
+            let s = (state.timeElapsed % 60).toString().padStart(2, '0');
+            document.getElementById('stat-time').innerText = `${m}:${s}`;
+
+            // Calculate score and animate SVG
+            const total = state.questions.length;
+            const percentage = Math.round((correctCount / total) * 100);
+            
+            const circle = document.getElementById('result-circle');
+            const percentText = document.getElementById('result-percentage');
+            const passFailText = document.getElementById('pass-fail-text');
+
+            // SVG Stroke animation (circumference is approx 100)
+            setTimeout(() => {
+                circle.setAttribute('stroke-dasharray', `${percentage}, 100`);
+                percentText.innerText = `${percentage}%`;
+                
+                if(percentage >= 70) {
+                    circle.setAttribute('stroke', 'var(--success)');
+                    percentText.style.fill = 'var(--success)';
+                    passFailText.innerText = "¡APROBADO!";
+                    passFailText.className = "pass-text status-pass";
+                } else {
+                    circle.setAttribute('stroke', 'var(--error)');
+                    percentText.style.fill = 'var(--error)';
+                    passFailText.innerText = "REPROBADO";
+                    passFailText.className = "pass-text status-fail";
+                }
+            }, 100); // Small delay to trigger CSS transition
+            
+            window.scrollTo(0,0);
+        }
+
+    </script>
+<!-- Protection Script -->
+<style>
+    body {
+        -webkit-user-select: none;
+        -moz-user-select: none;
+        -ms-user-select: none;
+        user-select: none;
+    }
+</style>
+<script>
+    document.addEventListener('contextmenu', e => e.preventDefault());
+    document.addEventListener('keydown', e => {
+        if(e.key === 'F12' || (e.ctrlKey && e.shiftKey && ['I','J','C','i','j','c'].includes(e.key)) || (e.ctrlKey && ['U','u','S','s','P','p'].includes(e.key))) {
+            e.preventDefault();
+        }
+    });
+    document.addEventListener('dragstart', e => e.preventDefault());
+</script>
+</body>
+</html>

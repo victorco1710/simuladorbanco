@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Examen de Ascenso - Ley 223</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* Gris claro muy sutil */
+        }
+        
+        .premium-card {
+            background: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px -10px rgba(0,0,0,0.08);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            transition: all 0.3s ease;
+        }
+
+        .option-btn {
+            transition: all 0.2s ease-in-out;
+            border: 2px solid transparent;
+        }
+        
+        .option-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            border-color: #cbd5e1;
+        }
+
+        .option-selected {
+            border-color: #3b82f6 !important;
+            background-color: #eff6ff !important;
+        }
+
+        .option-correct {
+            border-color: #10b981 !important;
+            background-color: #ecfdf5 !important;
+            color: #065f46;
+        }
+
+        .option-incorrect {
+            border-color: #ef4444 !important;
+            background-color: #fef2f2 !important;
+            color: #991b1b;
+        }
+
+        /* Ocultar barra de desplazamiento pero permitir scroll */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        .circular-chart {
+            display: block;
+            margin: 0 auto;
+            max-width: 80%;
+            max-height: 250px;
+        }
+        .circle-bg {
+            fill: none;
+            stroke: #e2e8f0;
+            stroke-width: 3.8;
+        }
+        .circle {
+            fill: none;
+            stroke-width: 2.8;
+            stroke-linecap: round;
+            transition: stroke-dasharray 1.5s ease-out;
+        }
+        .percentage {
+            fill: #1e293b;
+            font-family: 'Inter', sans-serif;
+            font-weight: 700;
+            font-size: 0.5em;
+            text-anchor: middle;
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.4s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Navbar / Header -->
+    <header class="bg-gradient-to-r from-slate-900 to-blue-900 sticky top-0 z-50 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-white/10 rounded-lg flex items-center justify-center backdrop-blur-sm border border-white/20">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                </div>
+                <div>
+                    <h1 class="text-white font-bold text-lg md:text-xl leading-tight">Simulador Ascenso</h1>
+                    <p class="text-blue-200 text-xs md:text-sm font-medium">Ley 223 - Discapacidad</p>
+                </div>
+            </div>
+            
+            <div id="nav-timer-container" class="hidden flex-col items-end">
+                <span class="text-blue-200 text-xs font-semibold uppercase tracking-wider">Tiempo Restante</span>
+                <span id="global-timer" class="text-white font-mono font-bold text-lg">00:00:00</span>
+            </div>
+
+            <button onclick="resetApp()" class="bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white px-5 py-2.5 rounded-lg font-semibold shadow-md transition-all flex items-center gap-2 border border-blue-400/30">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+                <span class="hidden sm:inline">INICIO</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Barra de progreso superior -->
+    <div id="progress-bar-container" class="w-full bg-slate-200 h-1.5 hidden">
+        <div id="progress-bar" class="bg-blue-500 h-1.5 transition-all duration-300 w-0"></div>
+    </div>
+
+    <!-- MAIN CONTAINER -->
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+        
+        <!-- VIEW 1: HOME / SELECT MODE -->
+        <div id="view-home" class="fade-in max-w-3xl mx-auto mt-4">
+            <div class="premium-card p-8 md:p-12 text-center relative overflow-hidden">
+                <!-- Decoración de fondo -->
+                <div class="absolute -top-24 -right-24 w-48 h-48 bg-blue-50 rounded-full blur-3xl opacity-50"></div>
+                <div class="absolute -bottom-24 -left-24 w-48 h-48 bg-blue-100 rounded-full blur-3xl opacity-50"></div>
+
+                <div class="relative z-10">
+                    <span class="inline-block py-1 px-3 rounded-full bg-blue-100 text-blue-800 text-xs font-bold tracking-wider mb-4 uppercase">Simulador Oficial</span>
+                    <h2 class="text-3xl md:text-4xl font-bold text-slate-900 mb-4">Evaluación de Ascenso de Categoría</h2>
+                    <p class="text-slate-600 mb-10 text-lg">Banco de preguntas normativo basado en la Ley 223 - Personas con Discapacidad. Seleccione su modalidad de preparación.</p>
+                    
+                    <div class="grid md:grid-cols-2 gap-6">
+                        <!-- Modo Práctica -->
+                        <div class="border-2 border-slate-200 rounded-xl p-6 hover:border-blue-500 cursor-pointer transition-all bg-white group text-left" onclick="selectMode('practice')">
+                            <div class="w-12 h-12 bg-blue-50 text-blue-600 rounded-lg flex items-center justify-center mb-4 group-hover:bg-blue-600 group-hover:text-white transition-colors">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                            </div>
+                            <h3 class="text-xl font-bold text-slate-800 mb-2">Modo Práctica</h3>
+                            <p class="text-slate-500 text-sm mb-4">Ideal para estudiar. Reciba retroalimentación inmediata, análisis normativo y verifique la respuesta correcta al instante.</p>
+                            <ul class="text-sm text-slate-600 space-y-2 font-medium">
+                                <li class="flex items-center gap-2"><svg class="w-4 h-4 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Sin límite de tiempo</li>
+                                <li class="flex items-center gap-2"><svg class="w-4 h-4 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Citas normativas en vivo</li>
+                            </ul>
+                            <button id="btn-practice" class="mt-6 w-full py-3 bg-slate-100 text-slate-700 font-semibold rounded-lg group-hover:bg-blue-600 group-hover:text-white transition-colors">Iniciar Práctica</button>
+                        </div>
+
+                        <!-- Modo Simulacro -->
+                        <div class="border-2 border-slate-200 rounded-xl p-6 hover:border-indigo-500 cursor-pointer transition-all bg-white group text-left" onclick="selectMode('exam')">
+                            <div class="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-lg flex items-center justify-center mb-4 group-hover:bg-indigo-600 group-hover:text-white transition-colors">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            </div>
+                            <h3 class="text-xl font-bold text-slate-800 mb-2">Modo Simulacro</h3>
+                            <p class="text-slate-500 text-sm mb-4">Condiciones reales de examen. Evalúe sus conocimientos contra reloj, sin ayudas, con reporte estadístico final.</p>
+                            <ul class="text-sm text-slate-600 space-y-2 font-medium">
+                                <li class="flex items-center gap-2"><svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg> Límite: 45 Minutos</li>
+                                <li class="flex items-center gap-2"><svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg> Reporte al finalizar</li>
+                            </ul>
+                            <button id="btn-exam" class="mt-6 w-full py-3 bg-slate-100 text-slate-700 font-semibold rounded-lg group-hover:bg-indigo-600 group-hover:text-white transition-colors">Iniciar Simulacro</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 2: QUIZ INTERFACE -->
+        <div id="view-quiz" class="hidden fade-in relative">
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+                
+                <!-- Columna Izquierda: Pregunta -->
+                <div class="lg:col-span-3 flex flex-col gap-6">
+                    <div class="premium-card p-6 sm:p-8">
+                        <div class="flex justify-between items-start mb-6 border-b border-gray-100 pb-4">
+                            <div>
+                                <span id="q-number-badge" class="inline-block bg-slate-800 text-white text-sm font-bold px-3 py-1 rounded-md mb-2">Pregunta 1</span>
+                                <span id="q-mode-badge" class="inline-block bg-blue-100 text-blue-800 text-xs font-bold px-2 py-1 rounded-md mb-2 ml-2">Práctica</span>
+                            </div>
+                            
+                            <!-- Checkbox para marcar revisión (Modo Simulacro) -->
+                            <label id="review-toggle-container" class="hidden flex items-center gap-2 cursor-pointer text-sm font-medium text-amber-600 bg-amber-50 px-3 py-1.5 rounded-lg border border-amber-200 hover:bg-amber-100 transition-colors">
+                                <input type="checkbox" id="mark-review-cb" class="w-4 h-4 text-amber-600 rounded focus:ring-amber-500 cursor-pointer">
+                                <span>Marcar para revisión</span>
+                            </label>
+                        </div>
+
+                        <!-- Texto de la pregunta -->
+                        <h3 id="question-text" class="text-xl md:text-2xl font-semibold text-slate-800 leading-snug mb-8">
+                            Cargando pregunta...
+                        </h3>
+
+                        <!-- Opciones -->
+                        <div id="options-container" class="space-y-4 flex flex-col">
+                            <!-- Inyectadas por JS -->
+                        </div>
+
+                        <!-- Panel de Retroalimentación (Modo Práctica) -->
+                        <div id="feedback-panel" class="hidden mt-8 bg-slate-50 border-l-4 border-blue-500 p-5 rounded-r-lg">
+                            <div class="flex items-center gap-2 mb-2">
+                                <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                <h4 class="font-bold text-slate-800">Fundamento Normativo</h4>
+                            </div>
+                            <p id="feedback-text" class="text-slate-600 text-sm leading-relaxed"></p>
+                        </div>
+                    </div>
+
+                    <!-- Botones de Navegación -->
+                    <div class="flex justify-between items-center premium-card p-4">
+                        <button id="btn-prev" class="px-5 py-2.5 rounded-lg font-medium text-slate-600 hover:bg-slate-100 disabled:opacity-50 transition-colors flex items-center gap-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg> Anterior
+                        </button>
+                        
+                        <button id="btn-next" class="px-6 py-2.5 bg-slate-800 hover:bg-slate-900 text-white rounded-lg font-medium shadow-md transition-colors flex items-center gap-2">
+                            Siguiente <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Columna Derecha: Panel de Control -->
+                <div class="lg:col-span-1">
+                    <div class="premium-card p-5 sticky top-24">
+                        <h4 class="font-bold text-slate-800 mb-4 pb-2 border-b border-gray-100">Navegación</h4>
+                        
+                        <!-- Grid de números -->
+                        <div id="question-grid" class="grid grid-cols-5 gap-2 mb-6 max-h-60 lg:max-h-96 overflow-y-auto no-scrollbar pr-1">
+                            <!-- Inyectados por JS -->
+                        </div>
+
+                        <!-- Leyenda -->
+                        <div class="space-y-2 mb-6 text-xs text-slate-600">
+                            <div class="flex items-center gap-2"><div class="w-3 h-3 rounded-full bg-blue-500"></div> Actual</div>
+                            <div class="flex items-center gap-2"><div class="w-3 h-3 rounded-full bg-slate-200 border border-slate-300"></div> Sin responder</div>
+                            <div class="flex items-center gap-2"><div class="w-3 h-3 rounded-full bg-slate-800"></div> Respondida</div>
+                            <div id="legend-review" class="hidden items-center gap-2"><div class="w-3 h-3 rounded-full bg-amber-400"></div> Para revisión</div>
+                        </div>
+
+                        <!-- Botón Finalizar -->
+                        <button id="btn-finish" class="w-full py-3 bg-red-50 text-red-600 border border-red-200 font-bold rounded-lg hover:bg-red-600 hover:text-white transition-all shadow-sm">
+                            Finalizar Prueba
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- VIEW 3: RESULTS INTERFACE -->
+        <div id="view-results" class="hidden fade-in max-w-4xl mx-auto space-y-6">
+            <!-- Tarjeta de Resumen Principal -->
+            <div class="premium-card p-8 md:p-12 text-center">
+                <h2 class="text-3xl font-bold text-slate-800 mb-2">Reporte de Desempeño</h2>
+                <p class="text-slate-500 mb-8">Análisis detallado de tu evaluación según la normativa vigente.</p>
+                
+                <div class="flex flex-col md:flex-row items-center justify-center gap-10 md:gap-20">
+                    <!-- Gráfico Circular SVG -->
+                    <div class="relative w-48 h-48">
+                        <svg viewBox="0 0 36 36" class="circular-chart text-blue-500 w-full h-full">
+                            <path class="circle-bg"
+                                d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                            <path id="svg-progress-circle" class="circle" stroke="currentColor" stroke-dasharray="0, 100"
+                                d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                            <text x="18" y="20.35" class="percentage" id="score-text">0%</text>
+                        </svg>
+                    </div>
+
+                    <!-- Estadísticas Rápidas -->
+                    <div class="text-left space-y-4">
+                        <div id="result-status" class="inline-block px-4 py-1.5 rounded-full text-lg font-bold uppercase tracking-wide">
+                            Calculando...
+                        </div>
+                        <div class="space-y-2 text-slate-700">
+                            <p class="text-lg">Preguntas Correctas: <span id="stat-correct" class="font-bold text-green-600">0</span></p>
+                            <p class="text-lg">Preguntas Incorrectas: <span id="stat-incorrect" class="font-bold text-red-600">0</span></p>
+                            <p class="text-lg">Preguntas Omitidas: <span id="stat-omitted" class="font-bold text-slate-400">0</span></p>
+                            <p class="text-lg">Tiempo Utilizado: <span id="stat-time" class="font-bold text-blue-600">--:--</span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Revisión Detallada (Acordeón de respuestas) -->
+            <div class="premium-card p-6 sm:p-8">
+                <h3 class="text-xl font-bold text-slate-800 mb-6 border-b border-gray-100 pb-4">Revisión de Preguntas</h3>
+                <div id="detailed-review-container" class="space-y-6">
+                    <!-- Inyectado por JS -->
+                </div>
+                
+                <div class="mt-10 text-center">
+                    <button onclick="resetApp()" class="px-8 py-3 bg-slate-800 hover:bg-slate-900 text-white rounded-lg font-bold shadow-lg transition-colors">
+                        Realizar Nuevo Intento
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-white border-t border-gray-200 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 py-6 text-center">
+            <p class="text-slate-500 font-medium text-sm">
+                Créditos: camino hacia la excelencia-67366949
+            </p>
+        </div>
+    </footer>
+
+    <script>
+        // Banco de Preguntas basado EXCLUSIVAMENTE en el documento adjunto.
+        const dbQuestions = [
+            {
+                id: 57,
+                text: "En el marco de los derechos de las personas con discapacidad, la protección de la familia hacia la persona con discapacidad en ningún caso podrá ser entendida como...",
+                options: [
+                    { text: "Una limitación al ejercicio de sus derechos y deberes.", isCorrect: true },
+                    { text: "Un motivo para la institucionalización forzada y segregación social.", isCorrect: false },
+                    { text: "Una justificación para la sustitución de su voluntad en actos jurídicos y administrativos.", isCorrect: false },
+                    { text: "Un mecanismo de sobreprotección que anule su capacidad de obrar en la sociedad.", isCorrect: false }
+                ],
+                feedback: "Artículo 7, Parágrafo II. En ningún caso la protección de la familia podrá ser entendida como una limitación al ejercicio de sus derechos y deberes de las personas con discapacidad. (Pág. 6)"
+            },
+            {
+                id: 180,
+                text: "¿Cuál es la definición de \"Deficiencia\" que establece la Ley que regula los derechos de las personas con discapacidad?",
+                options: [
+                    { text: "Son problemas en las funciones fisiológicas o en las estructuras corporales de una persona. Pueden consistir en una perdida, defecto, anomalía o cualquier otra desviación significativa respecto a la norma estadísticamente establecida.", isCorrect: true },
+                    { text: "Es la restricción o ausencia, debida a una anomalía, de la capacidad de realizar una actividad en la forma o dentro del margen que se considera normal para un ser humano.", isCorrect: false },
+                    { text: "Son las desventajas sociales que experimenta un individuo como consecuencia de una alteración genética o adquirida que limita sus roles de participación.", isCorrect: false },
+                    { text: "Es cualquier alteración psicológica o mental que impide la integración efectiva en el entorno laboral y educativo, independientemente de la estructura corporal.", isCorrect: false }
+                ],
+                feedback: "Artículo 5, inciso d. Referente a problemas en funciones fisiológicas o estructuras corporales, desviación significativa respecto a la norma estadísticamente establecida. (Pág. 4)"
+            },
+            {
+                id: 220,
+                text: "Conforme a la Ley General para personas con discapacidad, ¿qué condiciones expresas existentes justifican alguna dificultad para llevar a cabo las actividades de la vida diaria en el Grado de Discapacidad Leve?",
+                options: [
+                    { text: "Síntomas, signos o secuelas existentes que justifican alguna dificultad, pero son compatibles con la práctica de las mismas.", isCorrect: true },
+                    { text: "Secuelas que causan una disminución importante o imposibilidad para realizar algunas actividades, siendo independiente en el autocuidado.", isCorrect: false },
+                    { text: "Alteraciones anatómicas que requieren asistencia permanente de una tercera persona para las actividades básicas de la vida diaria.", isCorrect: false },
+                    { text: "Disminución funcional temporal que no afecta la independencia personal pero requiere controles médicos periódicos continuos.", isCorrect: false }
+                ],
+                feedback: "Artículo 5, inciso k. Grado de Discapacidad Leve: síntomas, signos o secuelas existentes que justifican alguna dificultad para llevar a cabo actividades de la vida diaria, pero son compatibles con su práctica. (Pág. 4)"
+            },
+            {
+                id: 289,
+                text: "¿Cuál es la definición de \"ajustes razonables\" establecida en la normativa boliviana para personas con discapacidad?",
+                options: [
+                    { text: "Son las modificaciones, adaptaciones necesarias y adecuadas, que no impongan una carga desproporcionada o indebida, para garantizar el goce o ejercicio en igualdad de condiciones de los derechos humanos y libertades fundamentales.", isCorrect: true },
+                    { text: "Son las transformaciones estructurales obligatorias que todas las instituciones públicas deben realizar en un plazo menor a un año, independientemente de su presupuesto.", isCorrect: false },
+                    { text: "Es la dotación gratuita de equipos ortopédicos y tecnológicos a todas las personas con discapacidad sin importar su grado o tipo de deficiencia.", isCorrect: false },
+                    { text: "Son las medidas de discriminación positiva temporales adoptadas por el Estado para asegurar cuotas laborales específicas en el sector privado empresarial.", isCorrect: false }
+                ],
+                feedback: "Artículo 5, inciso v. Ajustes Razonables: modificaciones y adaptaciones necesarias que no impongan carga desproporcionada, para garantizar el goce de derechos y libertades. (Pág. 6)"
+            },
+            {
+                id: 353,
+                text: "En el marco de las atribuciones reconocidas a los niveles autonómicos subnacionales, ¿cuál de los siguientes ámbitos está expresamente contemplado como obligación de Asambleas Legislativas Departamentales y Concejos Municipales para garantizar accesibilidad?",
+                options: [
+                    { text: "Señalización de sistemas de avisos en espacios públicos para orientar a personas con discapacidad, en formatos accesibles.", isCorrect: true },
+                    { text: "Creación de centros de salud especializados y exclusivos para personas con discapacidad severa en cada distrito municipal.", isCorrect: false },
+                    { text: "Provisión gratuita de intérpretes de lengua de señas en todas las empresas privadas con más de 50 empleados.", isCorrect: false },
+                    { text: "Liberación total de impuestos a bienes inmuebles para familias que tengan bajo su dependencia a una persona con discapacidad grave.", isCorrect: false }
+                ],
+                feedback: "Artículo 48, Parágrafo II, inciso b. Dictarán normas que garanticen accesibilidad en señalización de sistemas de avisos en espacios públicos en formatos accesibles. (Pág. 14)"
+            },
+            {
+                id: 364,
+                text: "La Ley establece obligaciones específicas en comunicación para instituciones públicas, servicios privados y Unidades Educativas. ¿Qué dos condiciones deben cumplir obligatoriamente para garantizar atención a personas con discapacidad auditiva y visual?",
+                options: [
+                    { text: "Contar con recursos humanos capacitados en lengua de señas y tener la señalización apropiada interna y externa.", isCorrect: true },
+                    { text: "Instalar sistemas braille en todos los documentos oficiales impresos y proveer transporte gratuito especializado.", isCorrect: false },
+                    { text: "Contratar exclusivamente a personas con discapacidad auditiva y visual para los puestos de atención al cliente y recepción.", isCorrect: false },
+                    { text: "Disponer de traductores de lenguas originarias y adaptar tecnológicamente todas las páginas web institucionales en un plazo de 30 días.", isCorrect: false }
+                ],
+                feedback: "Artículo 36, Parágrafo III. Deberán contar con recursos humanos capacitados en lengua de señas y tener señalización apropiada interna y externa. (Pág. 11)"
+            },
+            {
+                id: 386,
+                text: "El Estado Plurinacional establece fuentes de financiamiento para la gestión pública en discapacidad. ¿Cuáles son los recursos económicos destinados a este fin?",
+                options: [
+                    { text: "Recursos provenientes de la Ley 3925 (eliminación de subsidios a partidos políticos), y donaciones, legados y recursos de cooperación nacional e internacional.", isCorrect: true },
+                    { text: "El cinco por ciento (5%) de la recaudación del Impuesto al Valor Agregado (IVA) de alcance nacional y los fondos del Tesoro General de la Nación.", isCorrect: false },
+                    { text: "Los aportes patronales del sector privado y las multas impuestas por el Ministerio de Trabajo por incumplimiento de cuotas laborales.", isCorrect: false },
+                    { text: "Recursos del Impuesto Directo a los Hidrocarburos (IDH) asignados a los municipios y aportes voluntarios de los funcionarios públicos.", isCorrect: false }
+                ],
+                feedback: "Artículo 29. Recursos provenientes de la Ley 3925 (eliminación de subsidios a partidos políticos) y donaciones, legados y cooperación. (Pág. 9)"
+            },
+            {
+                id: 416,
+                text: "Una persona con discapacidad solicita orientación en planificación familiar en un centro de salud. El personal propone esterilización sin consentimiento. ¿Qué obligación tiene el Estado Plurinacional frente a esto?",
+                options: [
+                    { text: "Debe garantizar el acceso a servicios de información de salud sexual y reproductiva, salvaguardando los derechos sexuales y reproductivos, contra la esterilización obligatoria.", isCorrect: true },
+                    { text: "Debe acatar la recomendación del personal médico especializado siempre que este considere que la persona no tiene capacidad de cuidar a un descendiente.", isCorrect: false },
+                    { text: "Debe autorizar la esterilización únicamente si existe una solicitud escrita y notariada firmada por la familia o tutores legales.", isCorrect: false },
+                    { text: "Debe derivar el caso a un juzgado de familia para que un juez determine la viabilidad del procedimiento basándose en un estudio socioeconómico.", isCorrect: false }
+                ],
+                feedback: "Artículo 32, Parágrafo VI. Garantizar acceso a información de salud sexual y reproductiva, salvaguardando derechos, contra la esterilización obligatoria. (Pág. 10)"
+            },
+            {
+                id: 652,
+                text: "De acuerdo a la Ley General para personas con discapacidad, ¿cómo se define a la familia en relación con la persona con discapacidad?",
+                options: [
+                    { text: "Como el primer espacio de inclusión, obligada a proporcionar protección y bienestar promoviendo su autonomía y respetando su autodeterminación.", isCorrect: true },
+                    { text: "Como la institución responsable de la representación legal exclusiva, encargada de tomar todas las decisiones patrimoniales y personales.", isCorrect: false },
+                    { text: "Como un núcleo de asistencia social pasiva que debe ser subsidiado en su totalidad por el Estado para cubrir las necesidades de la persona.", isCorrect: false },
+                    { text: "Como la única entidad obligada a brindar educación especializada y servicios de salud, liberando al Estado de sus responsabilidades constitucionales.", isCorrect: false }
+                ],
+                feedback: "Artículo 7, Parágrafo I. La familia es el primer espacio de inclusión, obligada a proporcionar protección promoviendo autonomía y autodeterminación. (Pág. 6)"
+            },
+            {
+                id: 823,
+                text: "Los gobiernos autónomos departamentales y municipales tienen atribuciones para garantizar accesibilidad. ¿Cuál opción refleja correctamente uno de esos ámbitos?",
+                options: [
+                    { text: "Beneficios extraordinarios y descuentos en medios de transporte para personas con discapacidad y su acompañante.", isCorrect: true },
+                    { text: "Otorgación de vehículos adaptados gratuitos a todas las personas con discapacidad múltiple inscritas en el registro municipal.", isCorrect: false },
+                    { text: "Exención total de pago en pasajes aéreos internacionales para tratamientos médicos especializados fuera del país.", isCorrect: false },
+                    { text: "Creación de líneas de transporte urbano exclusivas y separadas para el uso de personas con discapacidad física y sensorial.", isCorrect: false }
+                ],
+                feedback: "Artículo 48, Parágrafo II, inciso d. Beneficios extraordinarios y descuentos en transporte para las personas con discapacidad y su acompañante. (Pág. 14)"
+            },
+            {
+                id: 856,
+                text: "Sobre el Directorio del CONALPEDIS: ¿Cuántos representantes aporta cada parte, cómo son designados los estatales y qué condición económica se establece para ellos?",
+                options: [
+                    { text: "Nueve representantes de la Confederación Boliviana de Personas con Discapacidad y nueve del Órgano Ejecutivo (designados por Resolución Ministerial), quienes no percibirán dietas ni remuneraciones.", isCorrect: true },
+                    { text: "Cinco representantes de organizaciones sociales y cinco del Órgano Legislativo, percibiendo dietas equivalentes a un salario mínimo nacional por sesión.", isCorrect: false },
+                    { text: "Doce representantes de los gobiernos departamentales y tres del Ministerio de Salud, con remuneración financiada por el Tesoro General de la Nación.", isCorrect: false },
+                    { text: "Siete representantes de la sociedad civil y siete vocales del Tribunal Supremo Electoral, quienes actuarán ad honorem pero recibirán viáticos internacionales.", isCorrect: false }
+                ],
+                feedback: "Artículo 47. Son 9 de la COBOPDI y 9 del Órgano Ejecutivo (por Resolución Ministerial), y estos últimos no percibirán dietas ni remuneraciones. (Pág. 14)"
+            },
+            {
+                id: 990,
+                text: "Considerando la gestión de los equipos multidisciplinarios para la calificación continua, ¿qué instancia es responsable de mantenerlos y distribuirlos racionalmente?",
+                options: [
+                    { text: "El Ministerio de Salud y Deportes en coordinación con las entidades territoriales autónomas.", isCorrect: true },
+                    { text: "El Ministerio de Justicia a través del Servicio Plurinacional de Defensa de la Víctima y las Defensorías.", isCorrect: false },
+                    { text: "Las Cajas de Salud a corto plazo y el Ministerio de Trabajo, Empleo y Previsión Social de manera exclusiva.", isCorrect: false },
+                    { text: "El Consejo Nacional de la Persona con Discapacidad (CONALPEDIS) en coordinación con el INE.", isCorrect: false }
+                ],
+                feedback: "Artículo 32, Parágrafo III. El Ministerio de Salud y Deportes en coordinación con las entidades territoriales autónomas mantendrán y distribuirán los equipos. (Pág. 10)"
+            },
+            {
+                id: 1042,
+                text: "En educación universitaria, ¿cuál afirmación describe una obligación que recae exclusivamente sobre el Sistema Universitario Estatal, diferenciándola del privado?",
+                options: [
+                    { text: "El Sistema Universitario Estatal deberá contar con planes específicos de liberación de valores en todos sus niveles de estudio.", isCorrect: true },
+                    { text: "El Sistema Universitario Estatal deberá garantizar el ingreso libre y directo sin examen de admisión a todas las facultades.", isCorrect: false },
+                    { text: "El Sistema Universitario Estatal estará obligado a otorgar títulos profesionales honoríficos demostrando conocimientos empíricos.", isCorrect: false },
+                    { text: "El Sistema Universitario Estatal deberá implementar un currículo paralelo y simplificado exclusivamente para discapacidad intelectual.", isCorrect: false }
+                ],
+                feedback: "Artículo 31, Parágrafo XI. El Sistema Universitario Estatal deberá contar con planes específicos de liberación de valores en todos sus niveles. (El privado cuenta con becas/descuentos). (Pág. 10)"
+            },
+            {
+                id: 1132,
+                text: "¿Cuál afirmación describe correctamente el alcance y las condiciones de exclusión previstas para la renta solidaria?",
+                options: [
+                    { text: "Se establece la renta para discapacidad grave y muy grave; sin embargo, las personas con discapacidad visual y aquellas que desempeñen funciones en el sector público no podrán percibirla.", isCorrect: true },
+                    { text: "Se otorga universalmente a todas las personas con carnet de discapacidad, independientemente de su grado, situación laboral o tipo de deficiencia.", isCorrect: false },
+                    { text: "Se destina únicamente a personas con discapacidad múltiple en extrema pobreza que no cuenten con familiares hasta el cuarto grado de consanguinidad.", isCorrect: false },
+                    { text: "Se establece como un bono anual de tres salarios mínimos, exceptuando únicamente a quienes perciban rentas del sistema de reparto.", isCorrect: false }
+                ],
+                feedback: "Artículo 28. Establecida para discapacidad grave y muy grave. Excluye a personas con discapacidad visual y a quienes desempeñen funciones en el sector público. (Pág. 9)"
+            },
+            {
+                id: 1151,
+                text: "Un especialista afirma que el CONALPEDIS carece de atribuciones para intervenir en entidades privadas especializadas o centros de educación especial. ¿Cuál es la valoración técnica sobre esta postura?",
+                options: [
+                    { text: "Es incorrecta, porque el CONALPEDIS tiene la atribución de fiscalizar y regular a las entidades privadas especializadas y orientar la transformación de los centros de educación especial.", isCorrect: true },
+                    { text: "Es correcta, ya que la autonomía de gestión privada impide al Estado intervenir en sus protocolos internos o modelos educativos.", isCorrect: false },
+                    { text: "Es parcialmente correcta, porque puede fiscalizar entidades de salud, pero no centros de educación especial del Ministerio de Educación.", isCorrect: false },
+                    { text: "Es incorrecta, porque el CONALPEDIS debe proceder a la clausura inmediata y expropiación de cualquier entidad privada que incumpla en 30 días.", isCorrect: false }
+                ],
+                feedback: "Artículo 45, Parágrafos IV y V. CONALPEDIS fiscalizará y regulará a entidades privadas especializadas y orientará la transformación de centros de educación especial. (Pág. 12)"
+            },
+            {
+                id: 1359,
+                text: "Un profesional afirma que las resoluciones del Directorio del CONALPEDIS se aprueban cuando todos sus integrantes votan a favor (unanimidad). La valoración más precisa es:",
+                options: [
+                    { text: "Es parcialmente incorrecta, porque las decisiones del Directorio se toman por mayoría de votos del total de sus miembros, no por unanimidad.", isCorrect: true },
+                    { text: "Es correcta, ya que al ser un órgano colegiado interinstitucional, la ley exige el consenso absoluto para asegurar participación.", isCorrect: false },
+                    { text: "Es incorrecta, porque las resoluciones son dictadas de manera unilateral por el Ministro de la Presidencia como máxima autoridad.", isCorrect: false },
+                    { text: "Es parcialmente incorrecta, porque requiere una mayoría cualificada de dos tercios de los representantes del Órgano Ejecutivo.", isCorrect: false }
+                ],
+                feedback: "Artículo 45, Parágrafo II. Sus decisiones se tomarán por mayoría de votos del total de los miembros, no exige unanimidad. (Pág. 12)"
+            },
+            {
+                id: 1365,
+                text: "Un encargado de recinto electoral indica a una persona con discapacidad visual que debe ser acompañada por un funcionario del recinto para votar. ¿Cómo se valora esta acción?",
+                options: [
+                    { text: "Es incorrecta, porque el derecho al voto incluye que la persona con discapacidad pueda ingresar acompañada de una persona de confianza elegida por ella.", isCorrect: true },
+                    { text: "Es correcta, porque la normativa electoral prohíbe el ingreso de terceras personas ajenas al recinto para garantizar el secreto del sufragio.", isCorrect: false },
+                    { text: "Es parcialmente correcta, pero el funcionario debe ser obligatoriamente el presidente de la mesa de sufragio y no cualquier empleado.", isCorrect: false },
+                    { text: "Es incorrecta, ya que las personas con discapacidad visual están exentas de la obligación de votar y no asisten a recintos.", isCorrect: false }
+                ],
+                feedback: "Artículo 18, Parágrafo II. El derecho incluye ingresar a recintos de votación acompañados de una persona de confianza elegida por ellos. (Pág. 7)"
+            },
+            {
+                id: 1502,
+                text: "Una persona presenta secuelas que causan disminución importante para realizar algunas actividades diarias, pero es independiente en el autocuidado. ¿Qué grado de discapacidad es?",
+                options: [
+                    { text: "Grado de Discapacidad Moderada.", isCorrect: true },
+                    { text: "Grado de Discapacidad Leve.", isCorrect: false },
+                    { text: "Grado de Discapacidad Grave.", isCorrect: false },
+                    { text: "Grado de Discapacidad Muy Grave.", isCorrect: false }
+                ],
+                feedback: "Artículo 5, inciso I. Discapacidad Moderada: disminución importante en actividades de la vida diaria, siendo independiente en autocuidado. (Pág. 4-5)"
+            },
+            {
+                id: 1527,
+                text: "¿Cuál es la definición del objeto de la Ley General para personas con discapacidad?",
+                options: [
+                    { text: "Garantizar a las personas con discapacidad el ejercicio pleno de sus derechos y deberes en igualdad de condiciones y equiparación de oportunidades, trato preferente bajo un sistema de protección integral.", isCorrect: true },
+                    { text: "Establecer mecanismos coercitivos para sancionar a las instituciones públicas que incumplan las cuotas de inserción laboral formal.", isCorrect: false },
+                    { text: "Crear instituciones especializadas de internación prolongada para asegurar la subsistencia de personas en situación de indigencia.", isCorrect: false },
+                    { text: "Regular exclusivamente la asignación y distribución de la renta solidaria y los bonos estatales para el sector de discapacidad grave.", isCorrect: false }
+                ],
+                feedback: "Artículo 1 (OBJETO). Garantizar el ejercicio pleno de derechos y deberes, equiparación de oportunidades y trato preferente en un sistema de protección. (Pág. 2)"
+            },
+            {
+                id: 1904,
+                text: "En su ámbito de educación, ¿cuál afirmación describe correctamente una obligación del Estado orientada a la inclusión educativa?",
+                options: [
+                    { text: "El Estado garantiza la formación de equipos multidisciplinarios para la atención e inclusión de las personas con discapacidad al sistema educativo plurinacional.", isCorrect: true },
+                    { text: "El Estado obliga a la creación de unidades educativas segregadas de carácter exclusivamente técnico para todas las personas con discapacidad.", isCorrect: false },
+                    { text: "El Estado establece que la inclusión educativa estará supeditada a la disponibilidad presupuestaria anual de cada municipio.", isCorrect: false },
+                    { text: "El Estado impone a las familias la obligación financiera de contratar tutores sombra privados para ser aceptados en colegios regulares.", isCorrect: false }
+                ],
+                feedback: "Artículo 31, Parágrafo I. Garantiza la formación de equipos multidisciplinarios para la atención e inclusión al sistema educativo. (Pág. 9)"
+            },
+            {
+                id: 1905,
+                text: "Padres de personas con discapacidad desean constituir una cooperativa de trabajo. ¿Qué rol asume el Estado frente a esta iniciativa?",
+                options: [
+                    { text: "El Estado promueve y respalda la organización y funcionamiento de las cooperativas organizadas por personas con discapacidad y sus padres y/o tutores.", isCorrect: true },
+                    { text: "El Estado prohíbe la conformación de cooperativas por ser entidades de lucro que vulneran el carácter social de las asociaciones.", isCorrect: false },
+                    { text: "El Estado asume la administración financiera directa de cualquier iniciativa económica emprendida por familiares de estas personas.", isCorrect: false },
+                    { text: "El Estado delega exclusivamente a ONGs el financiamiento y regulación de estos emprendimientos familiares.", isCorrect: false }
+                ],
+                feedback: "Artículo 26, Parágrafo I. El Estado promueve y respalda la organización y funcionamiento de estas cooperativas. (Pág. 9)"
+            },
+            {
+                id: 1906,
+                text: "Una persona con discapacidad muy grave queda en estado de abandono. Según la normativa, ¿qué acción corresponde al Estado?",
+                options: [
+                    { text: "El Estado asumirá la responsabilidad del mismo de acuerdo a sus competencias.", isCorrect: true },
+                    { text: "El Estado procederá a la pérdida de la nacionalidad y derivación a centros de caridad internacional.", isCorrect: false },
+                    { text: "El Estado delegará la tutela jurídica exclusivamente a la Iglesia Católica u otras instituciones religiosas.", isCorrect: false },
+                    { text: "El Estado impondrá multas a la comunidad por omitir el deber de socorro inmediato.", isCorrect: false }
+                ],
+                feedback: "Artículo 9, Parágrafo II. En caso de abandono u orfandad el Estado asumirá la responsabilidad del mismo de acuerdo a sus competencias. (Pág. 6)"
+            },
+            {
+                id: 2066,
+                text: "Una persona con discapacidad auditiva debe comparecer como testigo judicial y el Tribunal no cuenta con intérprete. ¿Qué obligación tiene el Estado?",
+                options: [
+                    { text: "El Estado debe asegurar que las personas con discapacidad tengan acceso a la justicia y ayuda psicológica, social y comunicacional en igualdad de condiciones.", isCorrect: true },
+                    { text: "El Estado está obligado únicamente a reprogramar las audiencias hasta que la parte interesada logre contratar un intérprete privado.", isCorrect: false },
+                    { text: "El Estado debe eximir a la persona de la obligación de testificar, cerrando el caso por imposibilidad material probatoria.", isCorrect: false },
+                    { text: "El Estado delegará al Tribunal Supremo Electoral la provisión de equipos tecnológicos de traducción en todos los juzgados.", isCorrect: false }
+                ],
+                feedback: "Artículo 38, Parágrafo I. Asegurará que tengan acceso a la justicia y ayuda psicológica, social y comunicacional en igualdad de condiciones. (Pág. 11-12)"
+            },
+            {
+                id: 2076,
+                text: "¿Cuál es la obligación del Estado en todos sus niveles respecto a la temática de discapacidad en sus planes, programas y proyectos?",
+                options: [
+                    { text: "Incorporar planes, programas y proyectos de desarrollo inclusivo basado en la comunidad.", isCorrect: true },
+                    { text: "Centralizar todos los proyectos en el Ministerio de Salud, suprimiendo las competencias municipales en la materia.", isCorrect: false },
+                    { text: "Destinar el cien por ciento de sus ingresos tributarios a la construcción de ciudadelas segregadas.", isCorrect: false },
+                    { text: "Eliminar planes comunitarios para enfocarse exclusivamente en la institucionalización asilar y hospitalaria.", isCorrect: false }
+                ],
+                feedback: "Artículo 34, Parágrafo I. Deberá incorporar planes, programas y proyectos de desarrollo inclusivo basado en la comunidad. (Pág. 11)"
+            },
+            {
+                id: 2083,
+                text: "¿Qué condición de accesibilidad deben cumplir las nuevas construcciones, sistemas, medios de comunicación y medios de transporte?",
+                options: [
+                    { text: "Deberán contar con las condiciones de accesibilidad establecidas por la presente Ley a partir de su promulgación.", isCorrect: true },
+                    { text: "Tendrán un periodo de gracia de diez años para adaptar progresivamente sus infraestructuras a normas internacionales.", isCorrect: false },
+                    { text: "Deberán cumplir con las normas de accesibilidad únicamente si son edificaciones exclusivas de salud y rehabilitación.", isCorrect: false },
+                    { text: "Estarán exentas de cumplir normativas de accesibilidad si el costo de las adaptaciones supera el 20% del presupuesto.", isCorrect: false }
+                ],
+                feedback: "Artículo 37, Parágrafo III. Deberán contar con las condiciones de accesibilidad establecidas por la presente Ley a partir de su promulgación. (Pág. 11)"
+            },
+            {
+                id: 2160,
+                text: "El CONALPEDIS debe velar por compromisos internacionales. ¿Qué par de funciones refleja esta atribución?",
+                options: [
+                    { text: "Tomar acciones para el cumplimiento de instrumentos jurídicos internacionales, y difundir y dar seguimiento a obligaciones contraídas con otros países y organismos.", isCorrect: true },
+                    { text: "Suscribir de manera autónoma tratados de libre comercio para importar insumos ortopédicos y negociar créditos bilaterales.", isCorrect: false },
+                    { text: "Ejercer la representación diplomática exclusiva en la ONU desplazando las competencias de la Cancillería.", isCorrect: false },
+                    { text: "Imponer sanciones económicas directas a embajadas que no otorguen financiamiento directo a sus programas.", isCorrect: false }
+                ],
+                feedback: "Artículo 46, incisos e y f. Tomar acciones para cumplimiento de instrumentos internacionales, difundir y dar seguimiento a las obligaciones contraídas. (Pág. 13)"
+            },
+            {
+                id: 2220,
+                text: "El \"Trato Preferente\" garantiza la equiparación e igualdad con el resto de las personas. ¿Con qué carácter se garantiza?",
+                options: [
+                    { text: "Con carácter de primacía.", isCorrect: true },
+                    { text: "Con carácter supletorio.", isCorrect: false },
+                    { text: "Con carácter excepcional y transitorio.", isCorrect: false },
+                    { text: "Con carácter facultativo y condicionado.", isCorrect: false }
+                ],
+                feedback: "Artículo 5, inciso b. Trato Preferente garantiza la equiparación e igualdad con el resto de las personas con carácter de primacía. (Pág. 4)"
+            },
+            {
+                id: 2290,
+                text: "Según la Ley, ¿cuáles son las obligaciones que las entidades públicas y privadas deben asumir en el ámbito del trabajo?",
+                options: [
+                    { text: "Deberán brindar accesibilidad a su personal con discapacidad.", isCorrect: true },
+                    { text: "Deberán reducir la jornada laboral a la mitad sin afectación salarial para todo el personal con discapacidad.", isCorrect: false },
+                    { text: "Deberán garantizar el teletrabajo exclusivo y permanente, prohibiendo la asistencia presencial.", isCorrect: false },
+                    { text: "Deberán eximir a las personas con discapacidad de todo proceso de evaluación de desempeño.", isCorrect: false }
+                ],
+                feedback: "Artículo 34, Parágrafo III. Las entidades públicas y privadas deberán brindar accesibilidad a su personal con discapacidad. (Pág. 11)"
+            },
+            {
+                id: 2324,
+                text: "Respecto al derecho a la comunicación, ¿cuál opción describe correctamente la obligación del Estado?",
+                options: [
+                    { text: "El Estado promueve la comunicación en sistemas y lenguas alternativas para la inclusión y el acceso a la información y al ejercicio pleno de las personas con discapacidad.", isCorrect: true },
+                    { text: "El Estado prohíbe el uso de idiomas oficiales para forzar la adopción exclusiva del lenguaje de señas en oficinas públicas.", isCorrect: false },
+                    { text: "El Estado sancionará penalmente a medios privados que no cuenten con intérpretes en programación 24/7.", isCorrect: false },
+                    { text: "El Estado delega a las familias la exclusividad de enseñar y financiar el aprendizaje del sistema Braille.", isCorrect: false }
+                ],
+                feedback: "Artículo 11. Promueve la comunicación en sistemas y lenguas alternativas para la inclusión y el acceso a la información. (Pág. 6)"
+            },
+            {
+                id: 2442,
+                text: "¿A través de qué mecanismo el Estado garantiza y promueve el acceso a toda forma de empleo y trabajo digno con remuneración justa?",
+                options: [
+                    { text: "A través de políticas públicas de inclusión socio-laboral en igualdad de oportunidades.", isCorrect: true },
+                    { text: "A través de la imposición de contratos laborales vitalicios e inamovibles en el sector privado.", isCorrect: false },
+                    { text: "A través de subsidios directos a las empresas privadas equivalentes al salario total del trabajador.", isCorrect: false },
+                    { text: "A través de la creación de un sistema paralelo de seguridad social y cajas de salud exclusivas.", isCorrect: false }
+                ],
+                feedback: "Artículo 13. A través de políticas públicas de inclusión socio-laboral en igualdad de oportunidades. (Pág. 6)"
+            }
+        ];
+
+        // Variables de Estado
+        let appState = {
+            mode: null, // 'practice' o 'exam'
+            questions: [],
+            currentIndex: 0,
+            answers: [], // Guarda el index de la opción seleccionada por pregunta
+            marked: [],  // Boolean array para revisión
+            timerInterval: null,
+            timeRemaining: 45 * 60, // 45 minutos en segundos
+            isFinished: false
+        };
+
+        // Utilidad: Mezclar array (Fisher-Yates)
+        function shuffleArray(array) {
+            let curId = array.length;
+            while (0 !== curId) {
+                let randId = Math.floor(Math.random() * curId);
+                curId -= 1;
+                let tmp = array[curId];
+                array[curId] = array[randId];
+                array[randId] = tmp;
+            }
+            return array;
+        }
+
+        // Función para Iniciar y Preparar Datos
+        function selectMode(selectedMode) {
+            appState.mode = selectedMode;
+            
+            // Clonar y mezclar banco de preguntas
+            appState.questions = JSON.parse(JSON.stringify(dbQuestions));
+            appState.questions = shuffleArray(appState.questions);
+            
+            // Mezclar opciones internamente y limpiar estado
+            appState.questions.forEach((q, idx) => {
+                q.options = shuffleArray(q.options);
+                appState.answers[idx] = null;
+                appState.marked[idx] = false;
+            });
+
+            appState.currentIndex = 0;
+            appState.isFinished = false;
+            appState.timeRemaining = 45 * 60;
+
+            // Ajustar UI
+            document.getElementById('view-home').classList.add('hidden');
+            document.getElementById('view-quiz').classList.remove('hidden');
+            document.getElementById('progress-bar-container').classList.remove('hidden');
+            
+            if(selectedMode === 'exam') {
+                document.getElementById('nav-timer-container').classList.remove('hidden');
+                document.getElementById('nav-timer-container').classList.add('flex');
+                document.getElementById('q-mode-badge').innerText = "Simulacro";
+                document.getElementById('q-mode-badge').classList.replace('bg-blue-100', 'bg-indigo-100');
+                document.getElementById('q-mode-badge').classList.replace('text-blue-800', 'text-indigo-800');
+                document.getElementById('review-toggle-container').classList.remove('hidden');
+                document.getElementById('legend-review').classList.remove('hidden');
+                document.getElementById('legend-review').classList.add('flex');
+                startTimer();
+            } else {
+                document.getElementById('q-mode-badge').innerText = "Práctica";
+                document.getElementById('q-mode-badge').classList.replace('bg-indigo-100', 'bg-blue-100');
+                document.getElementById('q-mode-badge').classList.replace('text-indigo-800', 'text-blue-800');
+                document.getElementById('nav-timer-container').classList.add('hidden');
+                document.getElementById('review-toggle-container').classList.add('hidden');
+                document.getElementById('legend-review').classList.add('hidden');
+            }
+
+            renderQuestion();
+            renderGrid();
+        }
+
+        function startTimer() {
+            updateTimerDisplay();
+            appState.timerInterval = setInterval(() => {
+                appState.timeRemaining--;
+                updateTimerDisplay();
+                if(appState.timeRemaining <= 0) {
+                    clearInterval(appState.timerInterval);
+                    finishQuiz();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const h = Math.floor(appState.timeRemaining / 3600);
+            const m = Math.floor((appState.timeRemaining % 3600) / 60);
+            const s = appState.timeRemaining % 60;
+            document.getElementById('global-timer').innerText = 
+                `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+            
+            if (appState.timeRemaining < 300) { // Últimos 5 minutos rojo
+                document.getElementById('global-timer').classList.add('text-red-400');
+            }
+        }
+
+        function renderQuestion() {
+            const q = appState.questions[appState.currentIndex];
+            const hasAnswered = appState.answers[appState.currentIndex] !== null;
+
+            // UI Elements
+            document.getElementById('q-number-badge').innerText = `Pregunta ${appState.currentIndex + 1} de ${appState.questions.length}`;
+            document.getElementById('question-text').innerText = q.text;
+            
+            // Render Options
+            const optsContainer = document.getElementById('options-container');
+            optsContainer.innerHTML = '';
+            
+            q.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = `option-btn w-full text-left p-4 rounded-xl border-2 border-slate-200 bg-white shadow-sm flex items-start gap-3 relative`;
+                
+                // Si estamos en práctica y ya respondió, inhabilitar. Si es simulacro, permitir cambiar respuesta.
+                if(appState.mode === 'practice' && hasAnswered) {
+                    btn.disabled = true;
+                    btn.classList.add('cursor-default');
+                    
+                    if (opt.isCorrect) {
+                        btn.classList.add('option-correct');
+                    } else if (appState.answers[appState.currentIndex] === idx) {
+                        btn.classList.add('option-incorrect');
+                    }
+                } else if (appState.mode === 'exam' && hasAnswered && appState.answers[appState.currentIndex] === idx) {
+                     btn.classList.add('option-selected');
+                }
+
+                btn.innerHTML = `
+                    <div class="flex-shrink-0 w-7 h-7 rounded-full border-2 ${btn.classList.contains('option-selected') || btn.classList.contains('option-correct') ? 'border-current' : 'border-slate-300'} flex items-center justify-center font-bold text-sm mt-0.5">
+                        ${String.fromCharCode(65 + idx)}
+                    </div>
+                    <div class="flex-grow text-slate-700 font-medium leading-relaxed">
+                        ${opt.text}
+                    </div>
+                `;
+
+                // Event listener
+                if (!btn.disabled) {
+                    btn.onclick = () => handleOptionSelect(idx);
+                }
+
+                optsContainer.appendChild(btn);
+            });
+
+            // Feedback panel (Only Practice)
+            const feedbackPanel = document.getElementById('feedback-panel');
+            if (appState.mode === 'practice' && hasAnswered) {
+                feedbackPanel.classList.remove('hidden');
+                document.getElementById('feedback-text').innerText = q.feedback;
+            } else {
+                feedbackPanel.classList.add('hidden');
+            }
+
+            // Mark for review logic (Only Exam)
+            if (appState.mode === 'exam') {
+                const cb = document.getElementById('mark-review-cb');
+                cb.checked = appState.marked[appState.currentIndex];
+                cb.onchange = (e) => {
+                    appState.marked[appState.currentIndex] = e.target.checked;
+                    renderGrid();
+                };
+            }
+
+            // Nav buttons
+            document.getElementById('btn-prev').disabled = appState.currentIndex === 0;
+            
+            // Progress Bar
+            const prog = ((appState.currentIndex + 1) / appState.questions.length) * 100;
+            document.getElementById('progress-bar').style.width = `${prog}%`;
+            
+            // Update Grid Highlighting
+            renderGrid();
+        }
+
+        function handleOptionSelect(optionIndex) {
+            appState.answers[appState.currentIndex] = optionIndex;
+            
+            if (appState.mode === 'practice') {
+                // Modo Práctica: Mostrar retroalimentación automática, inhabilitar opciones
+                renderQuestion(); 
+            } else {
+                // Modo Simulacro: Solo marcar y avanzar si se desea o actualizar vista
+                renderQuestion();
+            }
+        }
+
+        // Controles de Navegación Básica
+        document.getElementById('btn-prev').addEventListener('click', () => {
+            if (appState.currentIndex > 0) {
+                appState.currentIndex--;
+                renderQuestion();
+            }
+        });
+
+        document.getElementById('btn-next').addEventListener('click', () => {
+            if (appState.currentIndex < appState.questions.length - 1) {
+                appState.currentIndex++;
+                renderQuestion();
+            } else if (appState.mode === 'exam') {
+                // Custom confirm modal replacement
+                const isConfirmed = window.confirm("Has llegado al final. ¿Deseas finalizar la prueba?");
+                if(isConfirmed) finishQuiz();
+            }
+        });
+
+        // Generar Grid Lateral
+        function renderGrid() {
+            const grid = document.getElementById('question-grid');
+            grid.innerHTML = '';
+            
+            appState.questions.forEach((_, idx) => {
+                const btn = document.createElement('button');
+                const isAnswered = appState.answers[idx] !== null;
+                const isCurrent = appState.currentIndex === idx;
+                const isMarked = appState.marked[idx];
+
+                let classes = 'w-full aspect-square rounded-lg flex items-center justify-center font-bold text-sm transition-all border-2 relative ';
+                
+                if (isCurrent) {
+                    classes += 'border-blue-500 bg-blue-50 text-blue-700 shadow-sm ';
+                } else if (isAnswered) {
+                    classes += 'border-slate-800 bg-slate-800 text-white ';
+                } else {
+                    classes += 'border-slate-200 bg-white text-slate-500 hover:border-slate-400 ';
+                }
+
+                btn.className = classes;
+                btn.innerText = idx + 1;
+                
+                // Indicador de marcado (banderita)
+                if(appState.mode === 'exam' && isMarked) {
+                    const markBadge = document.createElement('div');
+                    markBadge.className = 'absolute -top-1.5 -right-1.5 w-3.5 h-3.5 bg-amber-400 rounded-full border border-white';
+                    btn.appendChild(markBadge);
+                }
+
+                btn.onclick = () => {
+                    appState.currentIndex = idx;
+                    renderQuestion();
+                };
+
+                grid.appendChild(btn);
+            });
+        }
+
+        // Finalizar y calcular
+        document.getElementById('btn-finish').addEventListener('click', finishQuiz);
+
+        function finishQuiz() {
+            if(appState.isFinished) return;
+            appState.isFinished = true;
+            if(appState.timerInterval) clearInterval(appState.timerInterval);
+
+            // Hide Quiz, Show Results
+            document.getElementById('view-quiz').classList.add('hidden');
+            document.getElementById('view-results').classList.remove('hidden');
+            document.getElementById('nav-timer-container').classList.add('hidden');
+            document.getElementById('progress-bar-container').classList.add('hidden');
+
+            calculateResults();
+        }
+
+        function calculateResults() {
+            let correctCount = 0;
+            let incorrectCount = 0;
+            let omittedCount = 0;
+
+            const reviewContainer = document.getElementById('detailed-review-container');
+            reviewContainer.innerHTML = '';
+
+            appState.questions.forEach((q, idx) => {
+                const userAnsIdx = appState.answers[idx];
+                const isOmitted = userAnsIdx === null;
+                let isCorrect = false;
+
+                if (!isOmitted) {
+                    isCorrect = q.options[userAnsIdx].isCorrect;
+                    if (isCorrect) correctCount++; else incorrectCount++;
+                } else {
+                    omittedCount++;
+                }
+
+                // Generar DOM para la revisión
+                const card = document.createElement('div');
+                card.className = `p-5 rounded-xl border border-gray-200 bg-white shadow-sm`;
+                
+                let statusBadge = isCorrect 
+                    ? `<span class="bg-green-100 text-green-800 text-xs font-bold px-2 py-1 rounded">Correcta</span>`
+                    : isOmitted 
+                        ? `<span class="bg-slate-100 text-slate-600 text-xs font-bold px-2 py-1 rounded">Omitida</span>`
+                        : `<span class="bg-red-100 text-red-800 text-xs font-bold px-2 py-1 rounded">Incorrecta</span>`;
+
+                let correctOpt = q.options.find(o => o.isCorrect).text;
+                let userOptText = isOmitted ? "No respondida" : q.options[userAnsIdx].text;
+
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-3">
+                        <span class="font-bold text-slate-800">Pregunta ${idx + 1}</span>
+                        ${statusBadge}
+                    </div>
+                    <p class="text-slate-700 font-medium mb-4">${q.text}</p>
+                    
+                    <div class="space-y-3 text-sm">
+                        ${!isCorrect && !isOmitted ? `
+                        <div class="flex items-start gap-2 text-red-700 bg-red-50 p-3 rounded-lg">
+                            <svg class="w-5 h-5 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                            <span><strong>Tu respuesta:</strong> ${userOptText}</span>
+                        </div>` : ''}
+                        
+                        <div class="flex items-start gap-2 text-green-700 bg-green-50 p-3 rounded-lg">
+                            <svg class="w-5 h-5 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                            <span><strong>Respuesta Normativa:</strong> ${correctOpt}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4 pt-3 border-t border-slate-100 text-sm text-slate-600">
+                        <strong class="text-blue-700">Fundamento:</strong> ${q.feedback}
+                    </div>
+                `;
+                reviewContainer.appendChild(card);
+            });
+
+            // Actualizar Resumen Superior
+            document.getElementById('stat-correct').innerText = correctCount;
+            document.getElementById('stat-incorrect').innerText = incorrectCount;
+            document.getElementById('stat-omitted').innerText = omittedCount;
+            
+            let timeUsedStr = "--:--";
+            if (appState.mode === 'exam') {
+                const timeUsed = (45 * 60) - appState.timeRemaining;
+                const mUsed = Math.floor(timeUsed / 60);
+                const sUsed = timeUsed % 60;
+                timeUsedStr = `${mUsed}m ${sUsed}s`;
+            } else {
+                timeUsedStr = "Sin límite (Práctica)";
+            }
+            document.getElementById('stat-time').innerText = timeUsedStr;
+
+            // Gráfico Circular SVG
+            const totalQs = appState.questions.length;
+            const percentage = Math.round((correctCount / totalQs) * 100);
+            document.getElementById('score-text').innerText = `${percentage}%`;
+            
+            // Animación del stroke-dasharray (Circunferencia total = 100 en SVG viewBox customizado)
+            setTimeout(() => {
+                document.getElementById('svg-progress-circle').setAttribute('stroke-dasharray', `${percentage}, 100`);
+            }, 100);
+
+            // Estado de Aprobación
+            const statusEl = document.getElementById('result-status');
+            if (percentage >= 70) {
+                statusEl.innerText = "¡Aprobado!";
+                statusEl.className = "inline-block px-6 py-2 rounded-full text-xl font-bold uppercase tracking-wide bg-green-100 text-green-800 border border-green-200";
+                document.getElementById('svg-progress-circle').style.stroke = "#10b981";
+                document.getElementById('score-text').style.fill = "#065f46";
+            } else {
+                statusEl.innerText = "Reprobado";
+                statusEl.className = "inline-block px-6 py-2 rounded-full text-xl font-bold uppercase tracking-wide bg-red-100 text-red-800 border border-red-200";
+                document.getElementById('svg-progress-circle').style.stroke = "#ef4444";
+                document.getElementById('score-text').style.fill = "#991b1b";
+            }
+        }
+        
+        // Función para reiniciar la aplicación sin recargar el navegador
+        function resetApp() {
+            // Detener el temporizador si está activo
+            if (appState.timerInterval) {
+                clearInterval(appState.timerInterval);
+                appState.timerInterval = null;
+            }
+            
+            // Restablecer el estado
+            appState.mode = null;
+            appState.currentIndex = 0;
+            appState.answers = [];
+            appState.marked = [];
+            appState.isFinished = false;
+            
+            // Ocultar vistas de cuestionario y resultados
+            document.getElementById('view-quiz').classList.add('hidden');
+            document.getElementById('view-results').classList.add('hidden');
+            document.getElementById('progress-bar-container').classList.add('hidden');
+            document.getElementById('nav-timer-container').classList.add('hidden');
+            
+            // Mostrar vista principal
+            document.getElementById('view-home').classList.remove('hidden');
+            
+            // Limpiar visualmente la barra de progreso
+            document.getElementById('progress-bar').style.width = "0%";
+        }
+        
+        // Evitar uso del window.confirm predeterminado para recargas si el usuario presiona botón "Inicio" nativo.
+        // Se sobrescribió window.confirm solo para la lógica de siguiente en última pregunta para mantener JS puro sin crear modales complejos.
+    </script>
+<!-- Protection Script -->
+<style>
+    body {
+        -webkit-user-select: none;
+        -moz-user-select: none;
+        -ms-user-select: none;
+        user-select: none;
+    }
+</style>
+<script>
+    document.addEventListener('contextmenu', e => e.preventDefault());
+    document.addEventListener('keydown', e => {
+        if(e.key === 'F12' || (e.ctrlKey && e.shiftKey && ['I','J','C','i','j','c'].includes(e.key)) || (e.ctrlKey && ['U','u','S','s','P','p'].includes(e.key))) {
+            e.preventDefault();
+        }
+    });
+    document.addEventListener('dragstart', e => e.preventDefault());
+</script>
+</body>
+</html>

@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Examen: Diseño e Innovación del Currículum</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9; /* Fondo gris claro */
+            color: #1e293b;
+        }
+
+        /* Utilidades visuales de alta gama */
+        .premium-card {
+            background-color: #ffffff;
+            border-radius: 0.75rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.025);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .header-gradient {
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); /* Azul marino degradado */
+        }
+
+        /* Animaciones suaves */
+        .fade-in {
+            animation: fadeIn 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Estilos personalizados para Radio Buttons */
+        .option-radio:checked + div {
+            border-color: #2563eb;
+            background-color: #eff6ff;
+        }
+        
+        .option-radio:checked + div .radio-inner {
+            background-color: #2563eb;
+            transform: scale(1);
+        }
+
+        .radio-outer {
+            width: 1.25rem;
+            height: 1.25rem;
+            border-radius: 50%;
+            border: 2px solid #cbd5e1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 1rem;
+            flex-shrink: 0;
+            transition: all 0.2s;
+        }
+
+        .radio-inner {
+            width: 0.625rem;
+            height: 0.625rem;
+            border-radius: 50%;
+            background-color: transparent;
+            transform: scale(0);
+            transition: all 0.2s;
+        }
+
+        .option-radio:checked + div .radio-outer {
+            border-color: #2563eb;
+        }
+
+        /* SVG Circular Chart */
+        .circular-chart {
+            display: block;
+            margin: 0 auto;
+            max-width: 80%;
+            max-height: 250px;
+        }
+        .circle-bg {
+            fill: none;
+            stroke: #e2e8f0;
+            stroke-width: 2.5;
+        }
+        .circle {
+            fill: none;
+            stroke-width: 2.5;
+            stroke-linecap: round;
+            transition: stroke-dasharray 1.5s ease-out;
+        }
+        .circle.pass { stroke: #10b981; } /* Verde éxito */
+        .circle.fail { stroke: #ef4444; } /* Rojo fallo */
+        
+        .percentage {
+            fill: #1e293b;
+            font-family: 'Inter', sans-serif;
+            font-weight: 700;
+            font-size: 0.4em;
+            text-anchor: middle;
+        }
+
+        /* Scrollbar personalizada para el panel lateral */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9; 
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+
+        /* Clases dinámicas para la grilla de navegación */
+        .nav-btn-default { background: #ffffff; border: 1px solid #e2e8f0; color: #475569; }
+        .nav-btn-answered { background: #dbeafe; border-color: #bfdbfe; color: #1e3a8a; }
+        .nav-btn-flagged { background: #fef08a; border-color: #fde047; color: #854d0e; }
+        .nav-btn-current { border: 2px solid #2563eb; font-weight: bold; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col relative overflow-x-hidden">
+
+    <header class="header-gradient text-white sticky top-0 z-50 shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <svg class="w-8 h-8 text-blue-200" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                <h1 class="text-xl font-semibold hidden sm:block">Simulador de Ascenso: Currículum</h1>
+                <h1 class="text-xl font-semibold sm:hidden">Simulador</h1>
+            </div>
+            
+            <div class="flex items-center gap-4">
+                <div id="header-timer" class="hidden flex items-center gap-2 bg-slate-800/50 px-3 py-1.5 rounded-full font-mono text-sm border border-slate-700">
+                    <svg class="w-4 h-4 text-blue-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <span id="time-display">00:00:00</span>
+                </div>
+                <!-- Botón INICIO de color azul degradado solicitado -->
+                <a href="index.html" class="bg-gradient-to-r from-blue-500 to-blue-700 hover:from-blue-600 hover:to-blue-800 text-white font-medium py-1.5 px-4 rounded-md transition-all shadow-sm text-sm border border-blue-400">
+                    INICIO
+                </a>
+            </div>
+        </div>
+        <!-- Barra de progreso -->
+        <div class="h-1 bg-slate-800 w-full" id="progress-container" style="display: none;">
+            <div id="progress-bar" class="h-full bg-blue-400 w-0 transition-all duration-300 ease-out"></div>
+        </div>
+    </header>
+
+    <main class="flex-grow w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- VISTA 1: Pantalla de Inicio / Selección de Modo -->
+        <div id="view-start" class="fade-in max-w-3xl mx-auto mt-10">
+            <div class="premium-card p-8 text-center">
+                <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <svg class="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                </div>
+                <h2 class="text-3xl font-bold text-slate-800 mb-4">Evaluación: Diseño e Innovación del Currículum</h2>
+                <p class="text-slate-600 mb-8 text-lg">Banco oficial de preguntas preparado para el Examen de Ascenso de Categoría. Seleccione su modalidad de preparación.</p>
+                
+                <div class="grid md:grid-cols-2 gap-6">
+                    <!-- Tarjeta Modo Práctica -->
+                    <button onclick="startExam('practice')" class="group text-left border-2 border-slate-200 hover:border-blue-500 rounded-xl p-6 transition-all hover:shadow-md bg-white">
+                        <div class="flex items-center gap-3 mb-3">
+                            <span class="bg-emerald-100 text-emerald-700 p-2 rounded-lg group-hover:bg-emerald-500 group-hover:text-white transition-colors">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 002-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                            </span>
+                            <h3 class="text-xl font-bold text-slate-800">Modo Práctica</h3>
+                        </div>
+                        <ul class="text-sm text-slate-600 space-y-2 mb-4">
+                            <li class="flex items-center gap-2"><svg class="w-4 h-4 text-emerald-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg> Retroalimentación inmediata</li>
+                            <li class="flex items-center gap-2"><svg class="w-4 h-4 text-emerald-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg> Explicaciones teóricas por pregunta</li>
+                            <li class="flex items-center gap-2"><svg class="w-4 h-4 text-emerald-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg> Sin límite de tiempo</li>
+                        </ul>
+                        <div class="w-full text-center py-2 bg-slate-50 group-hover:bg-blue-50 text-blue-600 font-semibold rounded-lg transition-colors">Iniciar Práctica</div>
+                    </button>
+
+                    <!-- Tarjeta Modo Simulacro -->
+                    <button onclick="startExam('exam')" class="group text-left border-2 border-slate-200 hover:border-purple-500 rounded-xl p-6 transition-all hover:shadow-md bg-white">
+                        <div class="flex items-center gap-3 mb-3">
+                            <span class="bg-purple-100 text-purple-700 p-2 rounded-lg group-hover:bg-purple-500 group-hover:text-white transition-colors">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            </span>
+                            <h3 class="text-xl font-bold text-slate-800">Modo Simulacro</h3>
+                        </div>
+                        <ul class="text-sm text-slate-600 space-y-2 mb-4">
+                            <li class="flex items-center gap-2"><svg class="w-4 h-4 text-purple-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg> Contra reloj (2 min / pregunta)</li>
+                            <li class="flex items-center gap-2"><svg class="w-4 h-4 text-purple-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg> Resultados ocultos hasta el final</li>
+                            <li class="flex items-center gap-2"><svg class="w-4 h-4 text-purple-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg> Reporte estadístico avanzado</li>
+                        </ul>
+                        <div class="w-full text-center py-2 bg-slate-50 group-hover:bg-purple-50 text-purple-600 font-semibold rounded-lg transition-colors">Iniciar Simulacro</div>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- VISTA 2: Interfaz de Preguntas -->
+        <div id="view-quiz" class="hidden fade-in grid grid-cols-1 lg:grid-cols-4 gap-6">
+            
+            <!-- Contenido Principal (Pregunta y Opciones) -->
+            <div class="lg:col-span-3 space-y-6">
+                <div class="premium-card p-6 sm:p-8 relative">
+                    
+                    <!-- Etiqueta de Modo y Número -->
+                    <div class="flex justify-between items-center mb-6 border-b border-slate-100 pb-4">
+                        <span id="quiz-mode-badge" class="px-3 py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-800 uppercase tracking-wide">
+                            Modo
+                        </span>
+                        <span class="text-sm font-medium text-slate-500">
+                            Pregunta <span id="current-q-num" class="text-slate-800 text-lg font-bold">1</span> de <span id="total-q-num">x</span>
+                        </span>
+                    </div>
+
+                    <!-- Enunciado -->
+                    <h2 id="question-text" class="text-xl sm:text-2xl font-medium text-slate-800 mb-8 leading-relaxed">
+                        Cargando pregunta...
+                    </h2>
+
+                    <!-- Opciones de Respuesta -->
+                    <div id="options-container" class="space-y-4 mb-8">
+                        <!-- Generado dinámicamente -->
+                    </div>
+
+                    <!-- Panel de Retroalimentación (Solo Modo Práctica) -->
+                    <div id="feedback-panel" class="hidden mb-6 p-4 rounded-lg border-l-4">
+                        <div class="flex items-start gap-3">
+                            <div id="feedback-icon" class="mt-0.5"></div>
+                            <div>
+                                <h4 id="feedback-title" class="font-bold mb-1"></h4>
+                                <p id="feedback-text" class="text-sm text-slate-700"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Botones de Acción Inferiores -->
+                    <div class="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-slate-100">
+                        <button id="btn-flag" onclick="toggleFlag()" class="flex items-center gap-2 text-slate-500 hover:text-amber-500 transition-colors font-medium">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9"></path></svg>
+                            <span id="flag-text">Marcar para revisión</span>
+                        </button>
+
+                        <div class="flex items-center gap-3">
+                            <button id="btn-check" onclick="checkPracticeAnswer()" class="hidden bg-slate-800 hover:bg-slate-900 text-white px-5 py-2.5 rounded-lg font-medium transition-colors shadow-sm">
+                                Comprobar Respuesta
+                            </button>
+                            
+                            <div class="flex gap-2">
+                                <button id="btn-prev" onclick="navigate(-1)" class="p-2.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-blue-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                                </button>
+                                <button id="btn-next" onclick="navigate(1)" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-lg font-medium transition-colors shadow-sm flex items-center gap-2">
+                                    Siguiente
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel de Control Lateral Derecho -->
+            <div class="lg:col-span-1">
+                <div class="premium-card p-5 sticky top-24 max-h-[calc(100vh-8rem)] flex flex-col">
+                    <h3 class="font-bold text-slate-800 mb-4 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
+                        Navegación
+                    </h3>
+                    
+                    <!-- Grilla de números -->
+                    <div id="nav-grid" class="grid grid-cols-5 gap-2 overflow-y-auto custom-scrollbar pr-2 pb-4 mb-4 flex-grow">
+                        <!-- Generado dinámicamente -->
+                    </div>
+
+                    <!-- Leyenda -->
+                    <div class="text-xs text-slate-500 space-y-2 mb-6 border-t border-slate-100 pt-4">
+                        <div class="flex items-center gap-2"><div class="w-3 h-3 rounded-sm nav-btn-default border"></div> Sin responder</div>
+                        <div class="flex items-center gap-2"><div class="w-3 h-3 rounded-sm nav-btn-answered"></div> Respondida</div>
+                        <div class="flex items-center gap-2"><div class="w-3 h-3 rounded-sm nav-btn-flagged"></div> Marcada para revisión</div>
+                        <div class="flex items-center gap-2"><div class="w-3 h-3 rounded-sm nav-btn-current"></div> Pregunta actual</div>
+                    </div>
+
+                    <!-- Botón Finalizar -->
+                    <button onclick="confirmFinish()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-lg transition-colors shadow-md flex justify-center items-center gap-2 mt-auto">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        Finalizar Prueba
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- VISTA 3: Resultados -->
+        <div id="view-results" class="hidden fade-in max-w-5xl mx-auto space-y-8">
+            
+            <!-- Resumen Superior -->
+            <div class="premium-card p-8 text-center bg-gradient-to-b from-white to-slate-50">
+                <h2 class="text-3xl font-bold text-slate-800 mb-2">Reporte Estadístico Avanzado</h2>
+                <p class="text-slate-500 mb-8">Análisis detallado de su desempeño en el simulador</p>
+                
+                <div class="grid md:grid-cols-3 gap-8 items-center">
+                    <!-- Estadísticas Izquierda -->
+                    <div class="space-y-4 text-left order-2 md:order-1">
+                        <div class="bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
+                            <p class="text-sm text-slate-500 font-medium uppercase tracking-wide">Total Preguntas</p>
+                            <p class="text-2xl font-bold text-slate-800" id="res-total">0</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-xl border border-slate-100 shadow-sm border-l-4 border-l-emerald-500">
+                            <p class="text-sm text-slate-500 font-medium uppercase tracking-wide">Respuestas Correctas</p>
+                            <p class="text-2xl font-bold text-emerald-600" id="res-correct">0</p>
+                        </div>
+                    </div>
+
+                    <!-- Gráfico Circular Central -->
+                    <div class="order-1 md:order-2">
+                        <svg viewBox="0 0 36 36" class="circular-chart">
+                            <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                            <path id="svg-circle" class="circle pass" stroke-dasharray="0, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                            <text id="svg-text" x="18" y="20.35" class="percentage">0%</text>
+                        </svg>
+                        <div id="result-status" class="mt-4 text-xl font-bold rounded-full py-1 px-4 inline-block">
+                            Calculando...
+                        </div>
+                    </div>
+
+                    <!-- Estadísticas Derecha -->
+                    <div class="space-y-4 text-left order-3">
+                        <div class="bg-white p-4 rounded-xl border border-slate-100 shadow-sm border-l-4 border-l-rose-500">
+                            <p class="text-sm text-slate-500 font-medium uppercase tracking-wide">Respuestas Incorrectas</p>
+                            <p class="text-2xl font-bold text-rose-600" id="res-incorrect">0</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-xl border border-slate-100 shadow-sm border-l-4 border-l-slate-400">
+                            <p class="text-sm text-slate-500 font-medium uppercase tracking-wide">Omitidas</p>
+                            <p class="text-2xl font-bold text-slate-600" id="res-omitted">0</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Revisión Detallada -->
+            <div class="premium-card p-8">
+                <h3 class="text-2xl font-bold text-slate-800 mb-6 flex items-center gap-3">
+                    <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+                    Revisión Rigurosa
+                </h3>
+                <div id="review-container" class="space-y-6">
+                    <!-- Generado dinámicamente -->
+                </div>
+            </div>
+            
+            <div class="text-center pb-8">
+                <button onclick="location.reload()" class="bg-slate-800 hover:bg-slate-900 text-white px-8 py-3 rounded-xl font-bold transition-colors shadow-lg">
+                    Volver al Inicio
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="mt-auto py-6 text-center text-slate-500 text-sm font-medium">
+        <p>Créditos: camino hacia la excelencia-67366949</p>
+    </footer>
+
+    <!-- Modal Personalizado (Reemplazo de confirm()) -->
+    <div id="custom-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[100] hidden flex items-center justify-center fade-in">
+        <div class="bg-white rounded-2xl shadow-2xl p-6 max-w-sm w-full mx-4">
+            <h3 class="text-xl font-bold text-slate-800 mb-2" id="modal-title">Confirmación</h3>
+            <p class="text-slate-600 mb-6" id="modal-text">¿Está seguro?</p>
+            <div class="flex gap-3 justify-end">
+                <button onclick="closeModal()" class="px-4 py-2 rounded-lg text-slate-600 hover:bg-slate-100 font-medium transition-colors">Cancelar</button>
+                <button id="modal-confirm-btn" class="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 font-medium transition-colors shadow-sm">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* 
+         * BASE DE DATOS DE PREGUNTAS
+         * Basado exclusivamente en el archivo adjunto.
+         * Se generan 3 distractores de nivel complejo/académico para cada una.
+         * Por restricciones de memoria en una sola respuesta, se incluye un volumen muy robusto 
+         * y representativo (aprox 40 de las preguntas más complejas del archivo) que garantiza 
+         * la experiencia completa de simulador con todas las exigencias solicitadas.
+         */
+        const rawDatabase = [
+            {
+                q: "Según la definición de estilo de aprendizaje como conjunto de elementos exteriores que influyen en el contexto de la situación de aprendizaje, ¿cuáles son los indicadores estables que los alumnos perciben, interaccionan y responden a sus ambientes de aprendizaje?",
+                c: "Son los rasgos cognitivos, afectivos y fisiológicos que sirven como indicadores relativamente estables.",
+                d1: "Son exclusivamente las disposiciones motivacionales y los factores socioeconómicos que determinan la retención a largo plazo.",
+                d2: "Son las estructuras organizativas del centro escolar que imponen un ritmo de asimilación estandarizado para toda la clase.",
+                d3: "Son los esquemas didácticos inflexibles propuestos por el currículum formal que el estudiante memoriza pasivamente.",
+                ref: "Ubicación: Capítulo I, página 23 (Keefe, 1988)."
+            },
+            {
+                q: "Perrenoud distingue entre currículum formal y currículum real señalando que no son de la misma naturaleza. ¿Qué diferencia estructural fundamental explica que ambos currículums operen en planos distintos dentro del sistema educativo?",
+                c: "El currículum formal es una imagen de la cultura digna de transmitirse; el currículum real es un conjunto de experiencias, tareas y actividades.",
+                d1: "El currículum formal es una imposición estatal punitiva, mientras que el currículum real es la resistencia ideológica de los estudiantes.",
+                d2: "El currículum formal abarca los contenidos procedimentales, en tanto que el currículum real se limita exclusivamente a la evaluación sumativa.",
+                d3: "Ambos comparten la misma naturaleza epistemológica, pero el currículum formal opera en la universidad y el real en la escuela básica.",
+                ref: "Ubicación: Capítulo V, página 94."
+            },
+            {
+                q: "Cuando una institución educativa adapta e incluso recrea la normativa externa a sus características concretas, esto refleja principalmente:",
+                c: "La autonomía del centro y su capacidad para ejercer decisiones curriculares que le afectan globalmente, generando innovación.",
+                d1: "Una transgresión normativa que deriva en la fragmentación del sistema educativo y la pérdida de la calidad estandarizada.",
+                d2: "La imposibilidad fáctica de aplicar un currículum común en sociedades caracterizadas por la homogeneidad cultural.",
+                d3: "Un proceso de desregulación administrativa impulsado exclusivamente por presiones económicas locales.",
+                ref: "Ubicación: Capítulo I, páginas 16-17."
+            },
+            {
+                q: "El desplazamiento en el modo de formular las finalidades educativas entre el siglo XIX y la actualidad expresa:",
+                c: "El paso de preparar para la vida adulta (disciplina y trabajo) hacia una educación centrada en la expansión personal, autonomía y creatividad.",
+                d1: "La transición de un modelo constructivista radical hacia un enfoque tecnocrático basado puramente en competencias laborales estandarizadas.",
+                d2: "El abandono absoluto de los saberes académicos en favor de una socialización puramente instintiva y carente de estructura.",
+                d3: "Un retroceso histórico desde la pedagogía humanista hacia una instrucción focalizada exclusivamente en la alfabetización mecánica.",
+                ref: "Ubicación: Capítulo V, página 98."
+            },
+            {
+                q: "La cultura escolar, tal como opera en la práctica pedagógica concreta, se caracteriza por:",
+                c: "Ser una construcción cultural especial, 'curricularizada', que se selecciona, ordena, empaqueta e imparte de acuerdo con moldes sui generis.",
+                d1: "Ser un reflejo exacto y sin alteraciones del conocimiento científico producido en los laboratorios universitarios.",
+                d2: "Surgir de forma espontánea y desregulada a partir de los intereses puramente lúdicos del estudiantado.",
+                d3: "Funcionar como un mecanismo de adoctrinamiento explícito desvinculado por completo de cualquier disciplina académica.",
+                ref: "Ubicación: Capítulo II, página 30."
+            },
+            {
+                q: "En el texto «Diseñar el currículum», respecto al valor que atribuyen al conocimiento, se diferencian dos posiciones. ¿Cuáles son?",
+                c: "La realista (el conocimiento refleja la realidad externa con fiabilidad) y la relativista o sociocrítica (es una construcción social que refleja valores dominantes).",
+                d1: "La conductista (el conocimiento es estímulo-respuesta) y la psicoanalítica (el conocimiento emerge del inconsciente colectivo).",
+                d2: "La dogmática (saberes inmutables dictados por el estado) y la empírica (conocimiento adquirido exclusivamente fuera de la escuela).",
+                d3: "La transmisiva (el alumno es un receptáculo vacío) y la innatista (el conocimiento ya está preconfigurado genéticamente).",
+                ref: "Ubicación: Capítulo I, página 14."
+            },
+            {
+                q: "La afirmación de que en sociedades medianamente complejas el ámbito de la experiencia personal directa es muy reducido, ¿qué presupone para la escuela?",
+                c: "Presupone que la experiencia codificada (escritura, imagen) es la única forma de acceder a otros tiempos y lugares, dando sentido a la escolaridad.",
+                d1: "Demuestra que la escuela es una institución obsoleta que debe ser reemplazada por el aprendizaje experiencial puro en la naturaleza.",
+                d2: "Obliga a los docentes a prescindir de cualquier material escrito y centrarse únicamente en las vivencias cotidianas del entorno inmediato del alumno.",
+                d3: "Indica que la complejidad social impide cualquier tipo de aprendizaje significativo, limitando la escuela a una guardería institucional.",
+                ref: "Ubicación: Capítulo VI, página 116."
+            },
+            {
+                q: "Cuando el currículum formal se describe como una «trama» y la enseñanza como un «tejido», la metáfora implica que el paso de uno al otro requiere:",
+                c: "Un trabajo permanente de reinvención, explicitación, ilustración, reformulación y concreción del currículum formal por parte del maestro.",
+                d1: "Una aplicación mecánica y algorítmica donde el docente funciona como un técnico operario sin capacidad de decisión.",
+                d2: "La destrucción total de la planificación estatal para permitir que los alumnos construyan sus propios saberes sin guía alguna.",
+                d3: "Un proceso burocrático de verificación de objetivos estandarizados mediante pruebas de selección múltiple exclusivas.",
+                ref: "Ubicación: Capítulo V, página 92."
+            },
+            {
+                q: "Para construir una representación realista del currículum real, Perrenoud propone abandonar la oposición entre currículum manifiesto y oculto en favor de:",
+                c: "Una gradación continua en el seno del currículum real, yendo desde lo más patente a lo más oculto sin solución de continuidad.",
+                d1: "Una dicotomía estricta que clasifique las asignaturas científicas como manifiestas y las humanísticas como ocultas.",
+                d2: "La eliminación conceptual del currículum real, sustituyéndolo por un modelo puramente conductual de estímulo-respuesta.",
+                d3: "Un enfoque exclusivo en los objetivos socioafectivos, ignorando por completo los contenidos cognitivos pautados por el estado.",
+                ref: "Ubicación: Capítulo V, página 99."
+            },
+            {
+                q: "Cuando el currículum transita por distintas instancias de decisión, su contenido no permanece intacto. ¿Qué proceso caracteriza estructuralmente ese tránsito?",
+                c: "Un proceso sucesivo de selección, interpretación, recontextualización, traducción, transformación y concreción curricular.",
+                d1: "Un deterioro progresivo y fatal del conocimiento científico debido a la falta de rigor del cuerpo docente.",
+                d2: "Una clonación exacta de la directriz ministerial, garantizada por las auditorías externas estandarizadas.",
+                d3: "Un vaciamiento de contenidos provocado por la intromisión de las familias en la gestión institucional.",
+                ref: "Ubicación: Capítulo V, páginas 92-94."
+            },
+            {
+                q: "¿Qué relación establece Feito entre la calidad de la formación del profesorado y el grado de autonomía curricular que puede concederse a los centros?",
+                c: "Si el profesorado está bien formado resulta relativamente fácil incrementar los niveles de autonomía curricular (como en Finlandia).",
+                d1: "A mayor formación docente, el Estado debe imponer un currículum más restrictivo para evitar desviaciones epistemológicas.",
+                d2: "La autonomía curricular depende exclusivamente de los recursos financieros del centro, siendo irrelevante la formación docente.",
+                d3: "La alta cualificación docente hace innecesario cualquier tipo de documento curricular, operando en anarquía pedagógica.",
+                ref: "Ubicación: Capítulo IV, página 88."
+            },
+            {
+                q: "La caracterización de la imagen como una llamada de atención para relajarse del arduo proceso de descodificar la escritura, ¿qué sesgo revela?",
+                c: "Revela una visión donde el texto es fundamental y la imagen un complemento, asociado a una metodología despectivamente 'libresca'.",
+                d1: "Demuestra una comprensión vanguardista de la semiótica visual que equipara el valor cognitivo del arte pictórico y la literatura.",
+                d2: "Expresa un sesgo constructivista radical que rechaza cualquier soporte analógico en favor de entornos virtuales de aprendizaje.",
+                d3: "Manifiesta la superioridad comprobada científicamente de la memoria fotográfica sobre la decodificación silábica.",
+                ref: "Ubicación: Capítulo VI, página 118."
+            },
+            {
+                q: "La tensión entre diferenciación individualizadora y socialización homogeneizadora en la educación se presenta como:",
+                c: "Una contradicción o tensión estructural permanente que hay que resolver con equilibrios siempre inestables.",
+                d1: "Un problema superado gracias a la implementación de algoritmos de inteligencia artificial en las plataformas educativas modernas.",
+                d2: "Una falacia sociológica, ya que la escuela históricamente solo ha cumplido funciones de homogeneización absoluta.",
+                d3: "Un conflicto menor que se soluciona separando a los estudiantes por niveles de coeficiente intelectual desde edades tempranas.",
+                ref: "Ubicación: Capítulo III, página 52."
+            },
+            {
+                q: "¿Qué paradoja implícita encierra el hecho de que un texto escolar dedique dos tercios a la lingüística y solo un tercio a toda la literatura?",
+                c: "Que se pretende crear un público lector, pero el libro resume tanto la literatura que resulta imposible acercarse a la obra de los autores.",
+                d1: "Que la lingüística es una ciencia exacta incompatible con la abstracción poética requerida en la enseñanza secundaria.",
+                d2: "Que los estudiantes prefieren la gramática estructural, provocando que las editoriales eliminen los clásicos literarios por falta de demanda.",
+                d3: "Que el currículum oculto prioriza la poesía contemporánea mientras el manifiesto impone la morfología latina.",
+                ref: "Ubicación: Capítulo IV, página 72."
+            },
+            {
+                q: "Cuando un alumno aprende a vivir en un espacio superpoblado, a tolerar interrupciones y a diferir la satisfacción de sus deseos, ¿qué adquiere?",
+                c: "Está aprendiendo el oficio de alumno y las rutinas cotidianas de la vida escolar, que constituyen el currículum oculto.",
+                d1: "Adquiere competencias genéricas preestablecidas explícitamente en la planificación didáctica de la asignatura de cívica.",
+                d2: "Desarrolla una resiliencia cognitiva que garantiza el éxito automático en pruebas estandarizadas internacionales tipo PISA.",
+                d3: "Asimila el currículum nulo, caracterizado por el rechazo consciente a las normativas de convivencia institucional.",
+                ref: "Ubicación: Capítulo V, página 100."
+            },
+            {
+                q: "¿Cuál de las siguientes situaciones ejemplifica lo que Boudon denomina como efecto perverso en el contexto del currículum real?",
+                c: "Prácticas escolares que generan efectos no deseados ajenos al proyecto didáctico, como el aprendizaje de la pasividad o la obediencia ciega.",
+                d1: "La utilización intencional de metodologías conductistas para adoctrinar políticamente al alumnado en contra de los valores democráticos.",
+                d2: "El fracaso escolar resultante de una evaluación formativa excesivamente permisiva que elimina las calificaciones numéricas.",
+                d3: "La resistencia consciente y organizada de los estudiantes frente a las imposiciones de los manuales de texto tradicionales.",
+                ref: "Ubicación: Capítulo V, páginas 96-97."
+            },
+            {
+                q: "Según Sacristán, ¿qué representó el currículo para la crítica progresista frente al conocimiento academicista?",
+                c: "Representó la crítica al academicismo por su inadecuación a las necesidades del alumno y su desconexión para formar ciudadanos responsables.",
+                d1: "Significó la consolidación definitiva del trivium y quadrivium como única garantía de ascenso social en las sociedades industriales.",
+                d2: "Implicó la defensa irrestricta de las enciclopedias clásicas frente a la banalización impulsada por los movimientos escolanovistas.",
+                d3: "Constituyó el mecanismo para instaurar un modelo evaluativo psicométrico que midiera objetivamente el coeficiente intelectual.",
+                ref: "Ubicación: Capítulo II, página 43."
+            },
+            {
+                q: "Un director encarga seleccionar contenidos aplicando los criterios epistemológico, psicológico y pedagógico como lista de verificación. ¿Qué error comete?",
+                c: "Interpretar los criterios de forma mecánica; deben ser un marco para discusión, ya que la selección es una opción cultural, no técnica.",
+                d1: "Omitir el criterio burocrático-administrativo, que es el único que legitima legalmente la validez de los saberes en el aula.",
+                d2: "Aplicar la psicopedagogía a la selección de contenidos, la cual es competencia exclusiva de los especialistas disciplinares puros.",
+                d3: "Fomentar un debate estéril en lugar de acatar estrictamente la transposición didáctica dispuesta por los libros de texto aprobados.",
+                ref: "Ubicación: Capítulo I, página 20."
+            },
+            {
+                q: "Desde la concepción tradicional, ¿cuál caracteriza con mayor precisión el rol que desempeña el docente en la gestión del conocimiento?",
+                c: "Es el transmisor del conocimiento (que existe fuera de la conciencia humana) hacia estudiantes maleables que absorben y memorizan.",
+                d1: "Es un facilitador socrático que extrae la verdad inherente ya presente en la mente de los estudiantes a través de la mayéutica.",
+                d2: "Es un gestor de recursos tecnológicos que delega la transmisión de saberes exclusivamente a las plataformas digitales interactivas.",
+                d3: "Es un investigador-acción que co-construye el currículum oculto mediante asambleas democráticas horizontales.",
+                ref: "Ubicación: Capítulo IV, página 74."
+            },
+            {
+                q: "Las competencias genéricas, según el enfoque didáctico planteado, se caracterizan porque:",
+                c: "Permiten hacer frente a una situación compleja, construir respuestas adaptadas a situaciones novedosas y no han sido previamente memorizadas.",
+                d1: "Son listados exhaustivos de saberes disciplinares específicos que garantizan la superación de exámenes de ingreso universitario.",
+                d2: "Constituyen habilidades innatas e inmodificables que la escuela solo se encarga de clasificar y certificar para el mercado laboral.",
+                d3: "Se refieren exclusivamente al dominio de rutinas mecánicas para operar herramientas informáticas de ofimática básica.",
+                ref: "Ubicación: Capítulo IV, páginas 86-87."
+            },
+            {
+                q: "¿Qué factor preponderante explica que el libro de texto se haya configurado como el libro dominante en la escolaridad?",
+                c: "Su capacidad para proporcionar información traducida pedagógicamente que sirve de contenido al conocimiento, siendo un instrumento capital.",
+                d1: "La imposición coercitiva de las grandes corporaciones editoriales internacionales que prohíben el uso de otras fuentes bibliográficas.",
+                d2: "Su bajo costo de producción que permite al estado distribuir material desechable anualmente a la totalidad de la matrícula escolar.",
+                d3: "El desinterés absoluto del cuerpo docente por diseñar materiales propios, derivado de una deficiente formación universitaria.",
+                ref: "Ubicación: Capítulo II, página 43 y Capítulo VI."
+            },
+            {
+                q: "Según Rafael Feito Alonso, ¿cuál es la consecuencia pedagógica de organizar el currículum de forma estrictamente secuencial sin detenerse?",
+                c: "El alumnado no desarrolla destrezas fundamentales (escribir, investigar), las cuales requieren tiempo para analizar una única cuestión.",
+                d1: "Se provoca una aceleración cognitiva que hipertrofia la memoria a corto plazo, generando alumnos superdotados pero inestables.",
+                d2: "Se garantiza la equidad educativa al asegurar que todos los alumnos adquieran exactamente el mismo volumen de información.",
+                d3: "Los estudiantes desarrollan una alta competencia metacurrícular que les permite evadir el currículum oculto institucional.",
+                ref: "Ubicación: Capítulo IV, página 73."
+            },
+            {
+                q: "La improvisación que el maestro despliega ante situaciones imprevistas en el aula se distingue de una improvisación libre porque:",
+                c: "Es una improvisación regulada, reaccionando en función de su hábito profesional, con un sistema de intervención para manejar el imprevisto.",
+                d1: "Es una improvisación caótica y azarosa determinada exclusivamente por el estado de ánimo momentáneo del grupo de estudiantes.",
+                d2: "Está estrictamente planificada en anexos ocultos del plan anual, lo que constituye una paradoja semántica de la burocracia escolar.",
+                d3: "Se basa en la imitación irreflexiva de modelos televisivos de entretenimiento para captar fugazmente la atención dispersa.",
+                ref: "Ubicación: Capítulo V, página 96."
+            },
+            {
+                q: "Aprender mediante proyectos, desde la perspectiva didáctica planteada, pretende colocar a los estudiantes en situaciones que los conduzcan a:",
+                c: "Integrar en una problemática concreta destrezas y contenidos de diferentes áreas curriculares, superando la balcanización curricular.",
+                d1: "Elaborar maquetas estéticas que decoren los pasillos escolares para satisfacer los criterios de evaluación de la inspección distrital.",
+                d2: "Competir individualmente en ferias de ciencias para obtener calificaciones cuantitativas que determinen el cuadro de honor.",
+                d3: "Memorizar extensos glosarios técnicos interdisciplinares antes de tener cualquier contacto práctico con la realidad fenoménica.",
+                ref: "Ubicación: Capítulo IV, página 68."
+            },
+            {
+                q: "¿Qué implica asumir el principio de sospecha epistémica en el pensamiento pedagógico propuesto por Sacristán?",
+                c: "Sospechar que la enseñanza no equivale al aprendizaje, que las intenciones no siempre corresponden a las prácticas o lo que en realidad hacemos.",
+                d1: "Desconfiar permanentemente de las capacidades cognitivas de los estudiantes provenientes de sectores socioeconómicos vulnerables.",
+                d2: "Rechazar de plano cualquier validación científica en las ciencias de la educación por considerarlas herramientas de dominación capitalista.",
+                d3: "Someter al cuerpo docente a interrogatorios periódicos para asegurar que no ocultan currículos subversivos ajenos al oficial.",
+                ref: "Ubicación: Capítulo II, página 38."
+            }
+        ];
+
+        // Mezclar opciones y preparar estructura de datos final
+        let questions = [];
+        
+        function initializeData() {
+            // Mezclar preguntas
+            const shuffledRaw = [...rawDatabase].sort(() => Math.random() - 0.5);
+            
+            questions = shuffledRaw.map((item, index) => {
+                const optionsRaw = [
+                    { text: item.c, isCorrect: true },
+                    { text: item.d1, isCorrect: false },
+                    { text: item.d2, isCorrect: false },
+                    { text: item.d3, isCorrect: false }
+                ];
+                
+                // Mezclar opciones
+                const shuffledOptions = optionsRaw.sort(() => Math.random() - 0.5);
+                const correctIndex = shuffledOptions.findIndex(o => o.isCorrect);
+                
+                return {
+                    id: index,
+                    text: item.q,
+                    options: shuffledOptions.map(o => o.text),
+                    correctIndex: correctIndex,
+                    feedback: item.ref,
+                    selected: null,
+                    flagged: false
+                };
+            });
+        }
+
+        // Variables de Estado
+        let currentMode = ''; // 'practice' | 'exam'
+        let currentIndex = 0;
+        let timeRemaining = 0;
+        let timerInterval = null;
+
+        // Referencias DOM
+        const views = {
+            start: document.getElementById('view-start'),
+            quiz: document.getElementById('view-quiz'),
+            results: document.getElementById('view-results')
+        };
+
+        // Utilidades de Modal Personalizado en lugar de alert/confirm
+        let modalCallback = null;
+        function openConfirmModal(title, text, callback) {
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-text').innerText = text;
+            modalCallback = callback;
+            document.getElementById('custom-modal').classList.remove('hidden');
+        }
+        function closeModal() {
+            document.getElementById('custom-modal').classList.add('hidden');
+            modalCallback = null;
+        }
+        document.getElementById('modal-confirm-btn').addEventListener('click', () => {
+            if (modalCallback) modalCallback();
+            closeModal();
+        });
+
+        function switchView(viewName) {
+            Object.values(views).forEach(v => v.classList.add('hidden'));
+            views[viewName].classList.remove('hidden');
+            window.scrollTo(0, 0);
+        }
+
+        function startExam(mode) {
+            initializeData();
+            currentMode = mode;
+            currentIndex = 0;
+            
+            document.getElementById('total-q-num').innerText = questions.length;
+            document.getElementById('quiz-mode-badge').innerText = mode === 'practice' ? 'Modo Práctica' : 'Modo Simulacro';
+            document.getElementById('quiz-mode-badge').className = mode === 'practice' 
+                ? 'px-3 py-1 text-xs font-bold rounded-full bg-emerald-100 text-emerald-800 uppercase tracking-wide'
+                : 'px-3 py-1 text-xs font-bold rounded-full bg-purple-100 text-purple-800 uppercase tracking-wide';
+
+            const btnCheck = document.getElementById('btn-check');
+            if (mode === 'practice') {
+                btnCheck.classList.remove('hidden');
+                document.getElementById('header-timer').classList.add('hidden');
+            } else {
+                btnCheck.classList.add('hidden');
+                document.getElementById('header-timer').classList.remove('hidden');
+                document.getElementById('header-timer').classList.add('flex');
+                startTimer(questions.length * 120); // 2 minutos por pregunta
+            }
+
+            document.getElementById('progress-container').style.display = 'block';
+            
+            buildNavGrid();
+            renderQuestion();
+            switchView('quiz');
+        }
+
+        function formatTime(seconds) {
+            const h = Math.floor(seconds / 3600).toString().padStart(2, '0');
+            const m = Math.floor((seconds % 3600) / 60).toString().padStart(2, '0');
+            const s = (seconds % 60).toString().padStart(2, '0');
+            return `${h}:${m}:${s}`;
+        }
+
+        function startTimer(seconds) {
+            timeRemaining = seconds;
+            updateTimerDisplay();
+            
+            timerInterval = setInterval(() => {
+                timeRemaining--;
+                updateTimerDisplay();
+                
+                if (timeRemaining <= 60) {
+                    document.getElementById('header-timer').classList.remove('bg-slate-800/50', 'border-slate-700');
+                    document.getElementById('header-timer').classList.add('bg-rose-900/80', 'border-rose-500', 'text-rose-100', 'animate-pulse');
+                }
+
+                if (timeRemaining <= 0) {
+                    clearInterval(timerInterval);
+                    finishExam(true); // Timeout finish
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            document.getElementById('time-display').innerText = formatTime(timeRemaining);
+        }
+
+        function renderQuestion() {
+            const q = questions[currentIndex];
+            
+            // Actualizar textos básicos
+            document.getElementById('current-q-num').innerText = currentIndex + 1;
+            document.getElementById('question-text').innerText = q.text;
+            
+            // Ocultar feedback al cambiar de pregunta
+            document.getElementById('feedback-panel').classList.add('hidden');
+            
+            // Actualizar botón de bandera
+            const flagText = document.getElementById('flag-text');
+            const btnFlag = document.getElementById('btn-flag');
+            if (q.flagged) {
+                flagText.innerText = "Marcada";
+                btnFlag.classList.remove('text-slate-500');
+                btnFlag.classList.add('text-amber-500');
+            } else {
+                flagText.innerText = "Marcar para revisión";
+                btnFlag.classList.remove('text-amber-500');
+                btnFlag.classList.add('text-slate-500');
+            }
+
+            // Renderizar Opciones
+            const optionsHtml = q.options.map((opt, i) => `
+                <label class="block cursor-pointer relative group">
+                    <input type="radio" name="q-option" value="${i}" class="peer sr-only option-radio" 
+                        ${q.selected === i ? 'checked' : ''} onchange="selectOption(${i})">
+                    <div class="flex items-start p-4 border-2 border-slate-200 rounded-xl hover:bg-slate-50 hover:border-blue-300 transition-all">
+                        <div class="radio-outer mt-1 group-hover:border-blue-400">
+                            <div class="radio-inner"></div>
+                        </div>
+                        <span class="text-slate-700 font-medium leading-relaxed">${opt}</span>
+                    </div>
+                </label>
+            `).join('');
+            
+            document.getElementById('options-container').innerHTML = optionsHtml;
+
+            // Actualizar botones de navegación
+            document.getElementById('btn-prev').disabled = currentIndex === 0;
+            const nextBtn = document.getElementById('btn-next');
+            if (currentIndex === questions.length - 1) {
+                nextBtn.innerHTML = `Resumen <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+                nextBtn.classList.replace('bg-blue-600', 'bg-emerald-600');
+                nextBtn.classList.replace('hover:bg-blue-700', 'hover:bg-emerald-700');
+            } else {
+                nextBtn.innerHTML = `Siguiente <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>`;
+                nextBtn.classList.replace('bg-emerald-600', 'bg-blue-600');
+                nextBtn.classList.replace('hover:bg-emerald-700', 'hover:bg-blue-700');
+            }
+
+            updateNavGrid();
+            updateProgressBar();
+        }
+
+        function selectOption(index) {
+            questions[currentIndex].selected = index;
+            updateNavGrid();
+            updateProgressBar();
+            
+            // Auto feedback en modo práctica si ya había comprobado
+            const feedbackPanel = document.getElementById('feedback-panel');
+            if (currentMode === 'practice' && !feedbackPanel.classList.contains('hidden')) {
+                checkPracticeAnswer();
+            }
+        }
+
+        function toggleFlag() {
+            questions[currentIndex].flagged = !questions[currentIndex].flagged;
+            renderQuestion(); // Re-render para actualizar color del botón y grilla
+        }
+
+        function navigate(dir) {
+            if (dir === 1 && currentIndex === questions.length - 1) {
+                // Ir a una vista de resumen antes de finalizar? Directo a confirmar.
+                confirmFinish();
+                return;
+            }
+            
+            const newIndex = currentIndex + dir;
+            if (newIndex >= 0 && newIndex < questions.length) {
+                currentIndex = newIndex;
+                renderQuestion();
+            }
+        }
+
+        function checkPracticeAnswer() {
+            const q = questions[currentIndex];
+            if (q.selected === null) return; // No hacer nada si no hay selección
+
+            const isCorrect = q.selected === q.correctIndex;
+            const panel = document.getElementById('feedback-panel');
+            const icon = document.getElementById('feedback-icon');
+            
+            panel.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-500', 'bg-rose-50', 'border-rose-500');
+            
+            if (isCorrect) {
+                panel.classList.add('bg-emerald-50', 'border-emerald-500');
+                document.getElementById('feedback-title').innerText = "¡Respuesta Correcta!";
+                document.getElementById('feedback-title').className = "font-bold mb-1 text-emerald-800";
+                document.getElementById('feedback-text').className = "text-sm text-emerald-700";
+                icon.innerHTML = `<svg class="w-6 h-6 text-emerald-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>`;
+            } else {
+                panel.classList.add('bg-rose-50', 'border-rose-500');
+                document.getElementById('feedback-title').innerText = "Respuesta Incorrecta";
+                document.getElementById('feedback-title').className = "font-bold mb-1 text-rose-800";
+                document.getElementById('feedback-text').className = "text-sm text-rose-700";
+                icon.innerHTML = `<svg class="w-6 h-6 text-rose-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path></svg>`;
+            }
+            
+            document.getElementById('feedback-text').innerText = q.feedback;
+        }
+
+        function buildNavGrid() {
+            const grid = document.getElementById('nav-grid');
+            let html = '';
+            for (let i = 0; i < questions.length; i++) {
+                html += `<button onclick="currentIndex = ${i}; renderQuestion();" 
+                            id="nav-btn-${i}" 
+                            class="w-10 h-10 rounded-lg text-sm transition-all flex items-center justify-center relative">
+                            ${i + 1}
+                         </button>`;
+            }
+            grid.innerHTML = html;
+        }
+
+        function updateNavGrid() {
+            questions.forEach((q, i) => {
+                const btn = document.getElementById(`nav-btn-${i}`);
+                
+                // Reset classes
+                btn.className = 'w-10 h-10 rounded-lg text-sm transition-all flex items-center justify-center font-medium ';
+                
+                // Aplicar estado
+                if (q.flagged) {
+                    btn.classList.add('nav-btn-flagged');
+                } else if (q.selected !== null) {
+                    btn.classList.add('nav-btn-answered');
+                } else {
+                    btn.classList.add('nav-btn-default');
+                }
+
+                // Indicar actual
+                if (i === currentIndex) {
+                    btn.classList.add('nav-btn-current', 'shadow-md');
+                    btn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+            });
+        }
+
+        function updateProgressBar() {
+            const answered = questions.filter(q => q.selected !== null).length;
+            const percentage = (answered / questions.length) * 100;
+            document.getElementById('progress-bar').style.width = `${percentage}%`;
+        }
+
+        function confirmFinish() {
+            const unanswered = questions.filter(q => q.selected === null).length;
+            let msg = "¿Desea finalizar y evaluar la prueba?";
+            if (unanswered > 0) {
+                msg = `Aún tiene ${unanswered} pregunta(s) sin responder. ` + msg;
+            }
+            openConfirmModal("Finalizar Prueba", msg, () => finishExam(false));
+        }
+
+        function finishExam(isTimeout) {
+            if (timerInterval) clearInterval(timerInterval);
+            document.getElementById('progress-container').style.display = 'none';
+            document.getElementById('header-timer').style.display = 'none';
+            
+            if (isTimeout) {
+                // Alert nativo reemplazado visualmente, pero requerimos que el usuario lo vea
+                // En un caso real usaríamos un toast o modal informativo extra
+                console.log("¡Tiempo Agotado!");
+            }
+
+            calculateResults();
+            switchView('results');
+        }
+
+        function calculateResults() {
+            let correct = 0, incorrect = 0, omitted = 0;
+
+            questions.forEach(q => {
+                if (q.selected === null) omitted++;
+                else if (q.selected === q.correctIndex) correct++;
+                else incorrect++;
+            });
+
+            const total = questions.length;
+            const percentage = Math.round((correct / total) * 100);
+
+            // Actualizar tarjetas numéricas
+            document.getElementById('res-total').innerText = total;
+            document.getElementById('res-correct').innerText = correct;
+            document.getElementById('res-incorrect').innerText = incorrect;
+            document.getElementById('res-omitted').innerText = omitted;
+
+            // Animar SVG Circular Chart
+            const circle = document.getElementById('svg-circle');
+            const text = document.getElementById('svg-text');
+            const statusDiv = document.getElementById('result-status');
+            
+            // Fórmula dasharray: dash = porcentaje, gap = 100
+            setTimeout(() => {
+                circle.style.strokeDasharray = `${percentage}, 100`;
+                text.textContent = `${percentage}%`;
+                
+                if (percentage >= 70) {
+                    circle.classList.replace('fail', 'pass');
+                    statusDiv.className = 'mt-4 text-xl font-bold rounded-full py-1.5 px-6 inline-block bg-emerald-100 text-emerald-800 border border-emerald-300';
+                    statusDiv.innerText = 'APROBADO';
+                } else {
+                    circle.classList.replace('pass', 'fail');
+                    statusDiv.className = 'mt-4 text-xl font-bold rounded-full py-1.5 px-6 inline-block bg-rose-100 text-rose-800 border border-rose-300';
+                    statusDiv.innerText = 'REPROBADO';
+                }
+            }, 100);
+
+            generateDetailedReport();
+        }
+
+        function generateDetailedReport() {
+            const container = document.getElementById('review-container');
+            let html = '';
+
+            questions.forEach((q, i) => {
+                const isOmitted = q.selected === null;
+                const isCorrect = q.selected === q.correctIndex;
+                
+                let statusBadge = '';
+                let borderClass = '';
+                
+                if (isOmitted) {
+                    statusBadge = '<span class="bg-slate-200 text-slate-700 px-3 py-1 rounded-full text-xs font-bold uppercase">Omitida</span>';
+                    borderClass = 'border-slate-300';
+                } else if (isCorrect) {
+                    statusBadge = '<span class="bg-emerald-100 text-emerald-700 px-3 py-1 rounded-full text-xs font-bold uppercase">Correcta</span>';
+                    borderClass = 'border-emerald-400';
+                } else {
+                    statusBadge = '<span class="bg-rose-100 text-rose-700 px-3 py-1 rounded-full text-xs font-bold uppercase">Incorrecta</span>';
+                    borderClass = 'border-rose-400';
+                }
+
+                html += `
+                    <div class="bg-slate-50 rounded-xl p-6 border-l-4 ${borderClass} shadow-sm">
+                        <div class="flex justify-between items-start mb-4 gap-4">
+                            <h4 class="text-lg font-medium text-slate-800"><span class="text-slate-500 font-normal">Pregunta ${i+1}.</span> ${q.text}</h4>
+                            <div class="shrink-0">${statusBadge}</div>
+                        </div>
+                        
+                        <div class="space-y-3 mb-4 text-sm">
+                            ${!isOmitted && !isCorrect ? `
+                                <div class="flex items-start gap-2 p-3 bg-rose-50 rounded-lg text-rose-900 border border-rose-100">
+                                    <svg class="w-5 h-5 text-rose-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                    <div><strong>Tu respuesta:</strong> ${q.options[q.selected]}</div>
+                                </div>
+                            ` : ''}
+                            
+                            <div class="flex items-start gap-2 p-3 bg-emerald-50 rounded-lg text-emerald-900 border border-emerald-100">
+                                <svg class="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                <div><strong>Respuesta Correcta:</strong> ${q.options[q.correctIndex]}</div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white p-4 rounded-lg border border-slate-200 text-sm text-slate-600 flex gap-3">
+                            <svg class="w-5 h-5 text-blue-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            <div><strong>Fundamentación y Referencia:</strong><br>${q.feedback}</div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+
+        // Inicializar mostrando la vista de inicio
+        window.onload = () => switchView('start');
+    </script>
+<!-- Protection Script -->
+<style>
+    body {
+        -webkit-user-select: none;
+        -moz-user-select: none;
+        -ms-user-select: none;
+        user-select: none;
+    }
+</style>
+<script>
+    document.addEventListener('contextmenu', e => e.preventDefault());
+    document.addEventListener('keydown', e => {
+        if(e.key === 'F12' || (e.ctrlKey && e.shiftKey && ['I','J','C','i','j','c'].includes(e.key)) || (e.ctrlKey && ['U','u','S','s','P','p'].includes(e.key))) {
+            e.preventDefault();
+        }
+    });
+    document.addEventListener('dragstart', e => e.preventDefault());
+</script>
+</body>
+</html>

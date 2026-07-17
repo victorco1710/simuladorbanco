@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Examen de Ascenso - Normativa</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Iconos Phosphor para una estética limpia y moderna -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9; /* slate-100 */
+        }
+        
+        .premium-card {
+            background: #ffffff;
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .option-label {
+            transition: all 0.2s ease-in-out;
+            cursor: pointer;
+        }
+        
+        .option-label:hover {
+            border-color: #3b82f6; /* blue-500 */
+            background-color: #eff6ff; /* blue-50 */
+        }
+
+        .option-input:checked + .option-content {
+            border-color: #2563eb; /* blue-600 */
+            background-color: #eff6ff;
+            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+        }
+
+        /* Colores para retroalimentación */
+        .option-correct {
+            border-color: #16a34a !important; /* green-600 */
+            background-color: #f0fdf4 !important; /* green-50 */
+            color: #166534 !important;
+        }
+        .option-incorrect {
+            border-color: #dc2626 !important; /* red-600 */
+            background-color: #fef2f2 !important; /* red-50 */
+            color: #991b1b !important;
+        }
+
+        /* Ocultar input radio nativo */
+        input[type="radio"] {
+            display: none;
+        }
+
+        /* SVG Circle Progress */
+        .circular-chart {
+            display: block;
+            margin: 0 auto;
+            max-width: 80%;
+            max-height: 250px;
+        }
+        .circle-bg {
+            fill: none;
+            stroke: #e2e8f0;
+            stroke-width: 3.8;
+        }
+        .circle {
+            fill: none;
+            stroke-width: 2.8;
+            stroke-linecap: round;
+            transition: stroke-dasharray 1s ease-out;
+        }
+        .percentage {
+            fill: #1e293b;
+            font-family: 'Inter', sans-serif;
+            font-weight: 700;
+            font-size: 0.5em;
+            text-anchor: middle;
+        }
+
+        /* Custom Scrollbar para el panel lateral */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Animaciones de transición de pantalla */
+        .fade-in {
+            animation: fadeIn 0.4s ease-in forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Header General -->
+    <header class="bg-gradient-to-r from-slate-900 via-blue-900 to-blue-800 text-white shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <i class="ph ph-graduation-cap text-3xl text-blue-300"></i>
+                <h1 class="font-bold text-lg hidden sm:block tracking-wide">Plataforma de Evaluación Docente</h1>
+                <h1 class="font-bold text-lg sm:hidden">EvalDocente</h1>
+            </div>
+            
+            <!-- Controles del Header (Dinámicos) -->
+            <div id="header-controls" class="flex items-center gap-4 hidden">
+                <div id="timer-display" class="hidden bg-slate-800/50 px-4 py-1.5 rounded-full border border-slate-600 text-sm font-mono flex items-center gap-2">
+                    <i class="ph ph-timer"></i>
+                    <span id="time-left">00:00</span>
+                </div>
+                <div class="bg-blue-700/50 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider" id="mode-badge">
+                    Modo
+                </div>
+                <button onclick="window.location.reload()" class="bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-400 hover:to-blue-500 text-white text-sm font-semibold py-2 px-4 rounded-lg shadow transition-colors flex items-center gap-2">
+                    <i class="ph ph-house"></i>
+                    <span class="hidden sm:inline">INICIO</span>
+                </button>
+            </div>
+        </div>
+        <!-- Barra de progreso -->
+        <div id="progress-bar-container" class="h-1 bg-slate-700 hidden">
+            <div id="progress-bar" class="h-full bg-blue-400 transition-all duration-300" style="width: 0%"></div>
+        </div>
+    </header>
+
+    <main class="flex-grow flex flex-col items-center justify-center p-4 sm:p-6" id="main-content">
+        
+        <!-- PANTALLA DE INICIO -->
+        <div id="start-screen" class="premium-card w-full max-w-4xl p-8 sm:p-12 fade-in mt-8">
+            <div class="text-center mb-10">
+                <h2 class="text-3xl font-extrabold text-slate-800 mb-4">Simulador: Reglamento de Faltas y Sanciones</h2>
+                <p class="text-slate-500 max-w-2xl mx-auto">Selecciona el modo de evaluación para iniciar. Las preguntas han sido diseñadas con un alto rigor académico basándose exclusivamente en el R.S. N° 212414.</p>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-6">
+                <!-- Modo Práctica -->
+                <button onclick="iniciarExamen('practica')" class="group relative bg-white border-2 border-slate-200 rounded-2xl p-6 text-left hover:border-blue-500 hover:bg-blue-50 transition-all cursor-pointer">
+                    <div class="absolute top-6 right-6 text-blue-500 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <i class="ph-fill ph-arrow-circle-right text-3xl"></i>
+                    </div>
+                    <div class="w-14 h-14 bg-blue-100 text-blue-600 rounded-xl flex items-center justify-center mb-4">
+                        <i class="ph ph-book-open text-3xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-800 mb-2">Modo Práctica</h3>
+                    <p class="text-slate-500 text-sm leading-relaxed">
+                        Ideal para el estudio. Recibe retroalimentación inmediata después de cada respuesta y accede a la fundamentación normativa (Artículos e incisos). Sin límite de tiempo.
+                    </p>
+                </button>
+
+                <!-- Modo Simulacro -->
+                <button onclick="iniciarExamen('simulacro')" class="group relative bg-white border-2 border-slate-200 rounded-2xl p-6 text-left hover:border-indigo-500 hover:bg-indigo-50 transition-all cursor-pointer">
+                    <div class="absolute top-6 right-6 text-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <i class="ph-fill ph-arrow-circle-right text-3xl"></i>
+                    </div>
+                    <div class="w-14 h-14 bg-indigo-100 text-indigo-600 rounded-xl flex items-center justify-center mb-4">
+                        <i class="ph ph-clock-countdown text-3xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-800 mb-2">Modo Simulacro</h3>
+                    <p class="text-slate-500 text-sm leading-relaxed">
+                        Evalúa tus conocimientos bajo presión. Tienes 20 minutos. Las respuestas se ocultan hasta el final. Permite marcar preguntas para revisión. Genera reporte estadístico.
+                    </p>
+                </button>
+            </div>
+            
+            <div class="mt-8 bg-slate-50 border border-slate-200 rounded-lg p-4 flex items-start gap-3">
+                <i class="ph-fill ph-info text-blue-500 text-xl mt-0.5"></i>
+                <p class="text-xs text-slate-600">
+                    <strong>Nota Importante:</strong> El banco consta de preguntas complejas de selección múltiple (una sola respuesta correcta). Basado en el marco normativo disciplinario del Magisterio y Personal Docente y Administrativo.
+                </p>
+            </div>
+        </div>
+
+        <!-- ÁREA DEL EXAMEN (Oculta al inicio) -->
+        <div id="exam-screen" class="hidden w-full max-w-7xl gap-6 items-start mt-6 fade-in">
+            
+            <!-- Columna Izquierda: Pregunta -->
+            <div class="flex-grow w-full lg:w-3/4 flex flex-col gap-4">
+                
+                <div class="premium-card p-6 sm:p-8">
+                    <div class="flex justify-between items-center mb-6 border-b border-slate-100 pb-4">
+                        <h2 class="text-lg font-bold text-slate-400 uppercase tracking-widest" id="question-counter">PREGUNTA 1 DE 17</h2>
+                        
+                        <!-- Toggle para marcar revisión -->
+                        <button id="btn-mark-review" onclick="toggleMarkForReview()" class="flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-amber-500 transition-colors">
+                            <i class="ph ph-flag" id="icon-flag"></i>
+                            <span>Marcar para revisión</span>
+                        </button>
+                    </div>
+
+                    <div class="mb-8">
+                        <p id="question-text" class="text-lg sm:text-xl font-medium text-slate-800 leading-relaxed text-justify">
+                            Cargando pregunta...
+                        </p>
+                    </div>
+
+                    <div id="options-container" class="space-y-3">
+                        <!-- Opciones generadas por JS -->
+                    </div>
+
+                    <!-- Panel de Retroalimentación (Modo Práctica) -->
+                    <div id="feedback-panel" class="hidden mt-6 p-5 rounded-xl border border-slate-200 bg-slate-50 fade-in">
+                        <div class="flex items-start gap-3">
+                            <div id="feedback-icon" class="mt-1"></div>
+                            <div>
+                                <h4 id="feedback-title" class="font-bold text-slate-800 mb-1">Resultado</h4>
+                                <p id="feedback-text" class="text-sm text-slate-600 leading-relaxed">
+                                    Explicación técnica...
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Botones de Navegación -->
+                <div class="flex justify-between items-center mt-2">
+                    <button id="btn-prev" onclick="prevQuestion()" class="px-6 py-3 bg-white border border-slate-300 text-slate-700 rounded-lg shadow-sm hover:bg-slate-50 font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2">
+                        <i class="ph ph-caret-left"></i> Anterior
+                    </button>
+                    
+                    <button id="btn-check" onclick="checkAnswer()" class="hidden px-6 py-3 bg-blue-100 text-blue-700 border border-blue-200 rounded-lg shadow-sm hover:bg-blue-200 font-bold transition-colors">
+                        Comprobar
+                    </button>
+
+                    <button id="btn-next" onclick="nextQuestion()" class="px-6 py-3 bg-slate-800 text-white rounded-lg shadow-sm hover:bg-slate-700 font-medium transition-colors flex items-center gap-2">
+                        Siguiente <i class="ph ph-caret-right"></i>
+                    </button>
+                    
+                    <button id="btn-finish" onclick="terminarExamen()" class="hidden px-6 py-3 bg-emerald-600 text-white rounded-lg shadow-sm hover:bg-emerald-700 font-bold transition-colors flex items-center gap-2">
+                        Finalizar Prueba <i class="ph ph-check-circle"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Columna Derecha: Panel de Navegación -->
+            <div class="w-full lg:w-1/4 shrink-0 premium-card p-5 sticky top-24">
+                <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider mb-4 border-b border-slate-100 pb-2">Mapa de Preguntas</h3>
+                
+                <div class="flex items-center gap-4 mb-4 text-xs text-slate-500">
+                    <div class="flex items-center gap-1"><div class="w-3 h-3 rounded-full bg-slate-200"></div> Pendiente</div>
+                    <div class="flex items-center gap-1"><div class="w-3 h-3 rounded-full bg-blue-500"></div> Respondida</div>
+                    <div class="flex items-center gap-1"><div class="w-3 h-3 rounded-full bg-amber-400"></div> Revisión</div>
+                </div>
+
+                <div id="question-grid" class="grid grid-cols-5 gap-2 max-h-[400px] overflow-y-auto custom-scrollbar pr-1 pb-2">
+                    <!-- Botones de grilla generados por JS -->
+                </div>
+                
+                <div class="mt-6 pt-4 border-t border-slate-100">
+                    <button onclick="terminarExamenConfirm()" class="w-full py-2.5 border-2 border-emerald-500 text-emerald-600 font-bold rounded-lg hover:bg-emerald-50 transition-colors">
+                        Entregar Examen
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- PANTALLA DE RESULTADOS -->
+        <div id="results-screen" class="hidden w-full max-w-5xl mt-6 fade-in">
+            <div class="premium-card p-8 sm:p-12 mb-6">
+                <div class="text-center mb-8">
+                    <h2 class="text-3xl font-extrabold text-slate-800 mb-2" id="result-title">Resultados de la Evaluación</h2>
+                    <p class="text-slate-500" id="result-subtitle">Reporte detallado de tu desempeño</p>
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-8 items-center mb-10">
+                    <!-- Gráfico Circular SVG -->
+                    <div class="flex justify-center relative">
+                        <svg viewBox="0 0 36 36" class="circular-chart text-blue-500 w-48 h-48 drop-shadow-md">
+                            <path class="circle-bg"
+                                d="M18 2.0845
+                                a 15.9155 15.9155 0 0 1 0 31.831
+                                a 15.9155 15.9155 0 0 1 0 -31.831"
+                            />
+                            <path class="circle" id="result-circle" stroke="currentColor"
+                                stroke-dasharray="0, 100"
+                                d="M18 2.0845
+                                a 15.9155 15.9155 0 0 1 0 31.831
+                                a 15.9155 15.9155 0 0 1 0 -31.831"
+                            />
+                            <text x="18" y="20.35" class="percentage" id="result-percentage">0%</text>
+                        </svg>
+                        <div id="status-badge" class="absolute bottom-0 bg-slate-800 text-white px-4 py-1 rounded-full text-sm font-bold shadow-lg transform translate-y-1/2">
+                            ESTADO
+                        </div>
+                    </div>
+
+                    <!-- Estadísticas Rápidas -->
+                    <div class="space-y-4">
+                        <div class="bg-slate-50 rounded-xl p-4 border border-slate-100 flex justify-between items-center">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center"><i class="ph-bold ph-check"></i></div>
+                                <span class="font-semibold text-slate-700">Respuestas Correctas</span>
+                            </div>
+                            <span class="text-xl font-bold text-slate-800" id="stat-correct">0</span>
+                        </div>
+                        <div class="bg-slate-50 rounded-xl p-4 border border-slate-100 flex justify-between items-center">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-full bg-red-100 text-red-600 flex items-center justify-center"><i class="ph-bold ph-x"></i></div>
+                                <span class="font-semibold text-slate-700">Respuestas Incorrectas</span>
+                            </div>
+                            <span class="text-xl font-bold text-slate-800" id="stat-incorrect">0</span>
+                        </div>
+                        <div class="bg-slate-50 rounded-xl p-4 border border-slate-100 flex justify-between items-center">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center"><i class="ph-bold ph-minus"></i></div>
+                                <span class="font-semibold text-slate-700">No Respondidas</span>
+                            </div>
+                            <span class="text-xl font-bold text-slate-800" id="stat-omitted">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Detalles de Respuestas -->
+                <div class="mt-8">
+                    <h3 class="text-xl font-bold text-slate-800 mb-6 border-b border-slate-200 pb-2">Revisión Detallada</h3>
+                    <div id="review-container" class="space-y-4">
+                        <!-- Generado por JS -->
+                    </div>
+                </div>
+                
+                <div class="mt-10 flex justify-center">
+                     <button onclick="window.location.reload()" class="bg-slate-800 hover:bg-slate-700 text-white text-lg font-semibold py-3 px-8 rounded-xl shadow-lg transition-colors flex items-center gap-2">
+                        <i class="ph ph-arrow-counter-clockwise"></i> Volver al Inicio
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Modal de Confirmación -->
+    <div id="confirm-modal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[100] flex items-center justify-center">
+        <div class="bg-white rounded-2xl p-8 max-w-sm w-full mx-4 shadow-2xl">
+            <h3 class="text-xl font-bold text-slate-800 mb-3">¿Finalizar Examen?</h3>
+            <p class="text-slate-600 mb-6" id="confirm-msg">Aún tienes preguntas sin responder. ¿Estás seguro que deseas entregar la evaluación?</p>
+            <div class="flex justify-end gap-3">
+                <button onclick="cerrarModal()" class="px-4 py-2 text-slate-600 font-medium hover:bg-slate-100 rounded-lg transition-colors">Cancelar</button>
+                <button onclick="terminarExamen()" class="px-4 py-2 bg-blue-600 text-white font-medium hover:bg-blue-700 rounded-lg transition-colors">Sí, finalizar</button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="mt-auto py-6 text-center text-slate-400 text-sm font-medium">
+        Créditos: camino hacia la excelencia-67366949
+    </footer>
+
+    <script>
+        // --- BASE DE DATOS DE PREGUNTAS (Basado exclusivamente en el texto proporcionado) ---
+        // Se elaboraron distractores de alto nivel de complejidad.
+        const dbPreguntas = [
+            {
+                id: 1,
+                texto: "¿Cuál de las siguientes situaciones constituye una falta muy grave según el Reglamento, ameritando sanciones de máxima severidad?",
+                opciones: [
+                    { texto: "La reincidencia voluntaria en faltas graves.", correcta: true },
+                    { texto: "La suspensión de labores justificada por agasajos a autoridades educativas.", correcta: false },
+                    { texto: "El apercibimiento público a un inferior menoscabando su autoridad ante la comunidad.", correcta: false },
+                    { texto: "La inasistencia injustificada de uno a tres días consecutivos a la unidad educativa.", correcta: false }
+                ],
+                explicacion: "Falta muy grave. Fuente: Capítulo Tercero, Artículo 11 (Tipificación de faltas muy graves), inciso a)."
+            },
+            {
+                id: 2,
+                texto: "Durante un proceso disciplinario se comprueba que hubo una deserción elevada de alumnos, causada directamente por la ineptitud y malos tratos de un maestro. ¿Qué sanciones corresponden aplicarse a esta falta grave?",
+                opciones: [
+                    { texto: "Suspensión de funciones sin goce de haber de quince (15) a sesenta (60) días, postergación de ascenso por un (1) año, o descenso a un cargo inferior.", correcta: true },
+                    { texto: "Destitución definitiva del cargo, inhabilitación temporal y retiro inmediato del Escalafón Nacional del Magisterio.", correcta: false },
+                    { texto: "Llamada de atención severa con registro en el memorándum y descuento de uno a cinco días de haber según la gravedad.", correcta: false },
+                    { texto: "Traslado forzoso a otra unidad educativa rural con retención temporal del cincuenta por ciento (50%) de sus haberes.", correcta: false }
+                ],
+                explicacion: "Falta grave (Art 10, inc. f). Sanción: Capítulo Cuarto, Artículo 13, inciso b)."
+            },
+            {
+                id: 3,
+                texto: "Una maestra organiza una cena donde los padres le entregan un sobre con dinero y obsequios como reconocimiento por haber promovido a todos los estudiantes, incluidos aquellos que no cumplían requisitos. ¿Cómo se tipifica esta conducta?",
+                opciones: [
+                    { texto: "Se tipifica como falta grave (aceptación de regalos en dinero o en especie a cambio de favores).", correcta: true },
+                    { texto: "Se tipifica como falta muy grave, bajo la figura de cohecho pasivo en el ejercicio docente.", correcta: false },
+                    { texto: "Se tipifica como falta leve, categorizada como indiscreción profesional u omisión de ética.", correcta: false },
+                    { texto: "Constituye una irregularidad administrativa no tipificada directamente, sujeta a evaluación externa.", correcta: false }
+                ],
+                explicacion: "Falta grave. Fuente: Artículo 10, inciso s): 'La aceptación de fiestas sociales, regalos en dinero o en especie [...] a cambio de favores'."
+            },
+            {
+                id: 4,
+                texto: "Una autoridad suspende preventivamente a un maestro denunciado por una falta argumentando que es 'grave', sin haber concluido el proceso ni comprobado culpabilidad. ¿Qué principio vulnera y cuál es la única excepción válida para suspensión inmediata?",
+                opciones: [
+                    { texto: "Vulnera el principio de presunción de inocencia; la única excepción procede en la tipificación de faltas muy graves.", correcta: true },
+                    { texto: "Vulnera el principio de celeridad procesal; la excepción es la flagrancia comprobada por las juntas escolares.", correcta: false },
+                    { texto: "Vulnera el derecho a la defensa irrestricta; la excepción se da bajo instrucción directa del Director Departamental.", correcta: false },
+                    { texto: "Vulnera el principio de irretroactividad de la norma; la excepción es cuando la falta afecta a más de diez estudiantes.", correcta: false }
+                ],
+                explicacion: "Vulnera Art. 5 (Presunción de inocencia) y Art. 6. La única excepción es para faltas muy graves."
+            },
+            {
+                id: 5,
+                texto: "¿Qué consecuencia jurídica recae sobre una sanción disciplinaria que es impuesta omitiendo el cumplimiento de las normas procesales establecidas en el Reglamento de Faltas y Sanciones?",
+                opciones: [
+                    { texto: "La sanción disciplinaria quedará por inexistente.", correcta: true },
+                    { texto: "La sanción será válida pero sujeta a revisión administrativa obligatoria en 30 días.", correcta: false },
+                    { texto: "La sanción se reduce a la mitad de su severidad original por vicios de procedimiento.", correcta: false },
+                    { texto: "El proceso debe reiniciarse conservando la sanción como medida preventiva transitoria.", correcta: false }
+                ],
+                explicacion: "Fuente: Capítulo Cuarto, Artículo 14: 'Toda sanción disciplinaria impuesta sin el cumplimiento de las normas procesales... quedará por inexistente'."
+            },
+            {
+                id: 6,
+                texto: "Un director llama a un maestro frente a todos los estudiantes y lo reprende severamente en voz alta por bajos resultados, menoscabando públicamente su autoridad y dignidad. Esta conducta se tipifica como:",
+                opciones: [
+                    { texto: "Falta grave.", correcta: true },
+                    { texto: "Falta muy grave.", correcta: false },
+                    { texto: "Falta leve.", correcta: false },
+                    { texto: "Ejercicio legítimo de fiscalización directiva.", correcta: false }
+                ],
+                explicacion: "Falta grave. Fuente: Artículo 10, inciso k): 'El apercibimiento o la observación grave a un inferior en presencia de los maestros o alumnos...'."
+            },
+            {
+                id: 7,
+                texto: "Semanas después de haber sido sancionado por organizar una fiesta con bebidas alcohólicas en el establecimiento (falta grave), un docente es sorprendido realizando la misma actividad. Esta nueva acción se constituye en:",
+                opciones: [
+                    { texto: "Falta muy grave.", correcta: true },
+                    { texto: "Falta grave continuada con agravante perjudicial.", correcta: false },
+                    { texto: "Infracción penal ordinaria fuera de la jurisdicción administrativa.", correcta: false },
+                    { texto: "Falta grave de segundo grado sujeta a suspensión indefinida.", correcta: false }
+                ],
+                explicacion: "Falta muy grave. Fundamento: La organización es falta grave (Art 10, inc g). La reincidencia voluntaria en faltas graves constituye falta muy grave (Art 11, inc a)."
+            },
+            {
+                id: 8,
+                texto: "La conducta que consiste en subordinar las instancias administrativas a intereses político-partidarios o sectarios, en desmedro explícito de la docencia, se clasifica en la normativa como:",
+                opciones: [
+                    { texto: "Falta muy grave.", correcta: true },
+                    { texto: "Falta grave.", correcta: false },
+                    { texto: "Falta leve.", correcta: false },
+                    { texto: "Incompatibilidad funcionaria especial.", correcta: false }
+                ],
+                explicacion: "Falta muy grave. Fuente: Capítulo Tercero, Artículo 11, inciso ll)."
+            },
+            {
+                id: 9,
+                texto: "Una maestra decide suspender las actividades pedagógicas del día para organizar, junto a sus colegas y en horario de clases, un agasajo sorpresa al director por su cumpleaños. Esta conducta se tipifica como:",
+                opciones: [
+                    { texto: "Falta leve.", correcta: true },
+                    { texto: "Falta grave.", correcta: false },
+                    { texto: "Falta muy grave.", correcta: false },
+                    { texto: "Uso justificado de horas extracurriculares de convivencia.", correcta: false }
+                ],
+                explicacion: "Falta leve. Fuente: Capítulo Tercero, Artículo 9, inciso a): 'La suspensión de labores por cumpleaños y agasajos...'."
+            },
+            {
+                id: 10,
+                texto: "De las siguientes opciones, ¿cuál constituye una conducta tipificada explícitamente como Falta Grave cometida por un maestro hacia los estudiantes?",
+                opciones: [
+                    { texto: "La extorsión a los alumnos ofreciendo calificaciones.", correcta: true },
+                    { texto: "La simulación de enfermedad presentando certificados médicos falsos.", correcta: false },
+                    { texto: "No rendir cuentas de dineros recaudados por concepto de rifas y kermesses.", correcta: false },
+                    { texto: "El incumplimiento en la presentación de planificaciones didácticas mensuales.", correcta: false }
+                ],
+                explicacion: "Falta grave. Fuente: Capítulo Tercero, Artículo 10, inciso b). (Las opciones B y C son faltas muy graves, la D suele ser leve)."
+            },
+            {
+                id: 11,
+                texto: "Un docente acuerda privadamente con una librería recibir un porcentaje de las ganancias por cada venta de útiles y textos que los padres adquieren bajo sus indicaciones. Esta conducta corresponde a:",
+                opciones: [
+                    { texto: "Falta grave.", correcta: true },
+                    { texto: "Falta muy grave.", correcta: false },
+                    { texto: "Falta leve.", correcta: false },
+                    { texto: "Conflicto de intereses sin sanción específica disciplinaria.", correcta: false }
+                ],
+                explicacion: "Falta grave. Fuente: Artículo 10, inciso o): 'La coparticipación en la compra-venta de útiles, textos escolares... con librerías...'."
+            },
+            {
+                id: 12,
+                texto: "Un maestro recauda dineros de rifas y kermesses organizadas en la escuela, pero omite rendir cuentas o realizar los depósitos ante las autoridades competentes en los plazos de ley. Esto se tipifica como:",
+                opciones: [
+                    { texto: "Falta muy grave.", correcta: true },
+                    { texto: "Falta grave.", correcta: false },
+                    { texto: "Falta leve.", correcta: false },
+                    { texto: "Infracción contable sujeta exclusivamente a auditoría interna escolar.", correcta: false }
+                ],
+                explicacion: "Falta muy grave. Fuente: Capítulo Tercero, Artículo 11, inciso b)."
+            },
+            {
+                id: 13,
+                texto: "Con el objetivo de ausentarse de sus funciones obteniendo licencias inmerecidas, un docente presenta certificados médicos falsificados simulando una enfermedad. Esta falta es:",
+                opciones: [
+                    { texto: "Falta muy grave.", correcta: true },
+                    { texto: "Falta grave.", correcta: false },
+                    { texto: "Falta leve.", correcta: false },
+                    { texto: "Abandono de funciones agravado.", correcta: false }
+                ],
+                explicacion: "Falta muy grave. Fuente: Capítulo Tercero, Artículo 11, inciso e): 'La simulación de enfermedad... presentando certificados falsos'."
+            },
+            {
+                id: 14,
+                texto: "Una directora exige a los padres de familia un aporte económico obligatorio para garantizar inscripciones, administrándolo directamente sin emitir recibos institucionales. Según la normativa disciplinaria, esta acción se tipifica como:",
+                opciones: [
+                    { texto: "Falta grave, bajo la figura de 'exacciones a los padres de familia'.", correcta: true },
+                    { texto: "Falta muy grave, por 'manejo indebido de fondos privativos del Estado'.", correcta: false },
+                    { texto: "Falta leve, clasificada como 'deficiencia en la emisión de valores fiscales'.", correcta: false },
+                    { texto: "Delito de concusión, competencia exclusiva de la Contraloría General, evadiendo sanción docente.", correcta: false }
+                ],
+                explicacion: "Falta grave. Fuente: Capítulo Tercero, Artículo 10, inciso d) (Exacciones a los padres de familia)."
+            },
+            {
+                id: 15,
+                texto: "De las siguientes inconductas comprobadas, ¿cuál es causal suficiente para la destitución del cargo de un maestro?",
+                opciones: [
+                    { texto: "La reincidencia voluntaria en faltas graves.", correcta: true },
+                    { texto: "La coparticipación comprobada en la venta de uniformes escolares.", correcta: false },
+                    { texto: "La organización de festejos y agasajos en horarios regulares de clase.", correcta: false },
+                    { texto: "La inasistencia a desfiles cívicos oficiales sin justificación previa.", correcta: false }
+                ],
+                explicacion: "La reincidencia en faltas graves es una falta muy grave (Art 11, a). Y la destitución corresponde a faltas muy graves (Art 13, c)."
+            },
+            {
+                id: 16,
+                texto: "Cuando un docente interpone un recurso de apelación tras una sanción, ¿en qué plazo máximo debe el Tribunal (Comisión) emitir su resolución confirmando o revocando el fallo?",
+                opciones: [
+                    { texto: "En el término de 15 días, contados desde la recepción de la apelación.", correcta: true },
+                    { texto: "En 10 días hábiles improrrogables desde la conformación del tribunal.", correcta: false },
+                    { texto: "En 30 días calendario, prorrogables por 15 días más si el caso amerita.", correcta: false },
+                    { texto: "En 5 días hábiles tras la conclusión final de la etapa de pruebas.", correcta: false }
+                ],
+                explicacion: "Fuente: Capítulo Séptimo, Artículo 26: '...en el término de 15 días, contados desde la recepción de la apelación'."
+            },
+            {
+                id: 17,
+                texto: "Una vez notificado formalmente un maestro sobre la instauración de un proceso disciplinario, ¿cuántos días contempla el período probatorio según el Reglamento?",
+                opciones: [
+                    { texto: "Es de 20 días, prorrogables por razón de distancia a petición de parte o determinación de oficio.", correcta: true },
+                    { texto: "Es de 10 días hábiles, de carácter perentorio e improrrogable bajo pena de nulidad.", correcta: false },
+                    { texto: "Es de 15 días calendario, otorgados de manera exclusiva a petición del procesado.", correcta: false },
+                    { texto: "Es de 30 días, sujetos a modificación discrecional de acuerdo a la complejidad del caso.", correcta: false }
+                ],
+                explicacion: "Fuente: Capítulo Sexto, Artículo 24, inciso c): 'El período probatorio es de 20 días...'."
+            }
+        ];
+
+        // --- ESTADO DE LA APLICACIÓN ---
+        let preguntasActivas = [];
+        let modoActual = ''; // 'practica' o 'simulacro'
+        let indiceActual = 0;
+        let respuestasUsuario = {}; // { questionId: selectedOptionIndex }
+        let marcadas = {}; // { questionId: boolean }
+        let timerInterval;
+        let tiempoRestante = 20 * 60; // 20 minutos
+
+        // Mezclar array (Fisher-Yates)
+        function shuffleArray(array) {
+            let curId = array.length;
+            while (0 !== curId) {
+                let randId = Math.floor(Math.random() * curId);
+                curId -= 1;
+                let tmp = array[curId];
+                array[curId] = array[randId];
+                array[randId] = tmp;
+            }
+            return array;
+        }
+
+        function iniciarExamen(modo) {
+            modoActual = modo;
+            
+            // Preparar preguntas aleatorias
+            preguntasActivas = JSON.parse(JSON.stringify(dbPreguntas));
+            preguntasActivas = shuffleArray(preguntasActivas);
+            
+            // Mezclar opciones internamente y guardar índice de la correcta
+            preguntasActivas.forEach(p => {
+                let opcionesConInfo = p.opciones.map((opt, i) => ({...opt, originalIndex: i}));
+                p.opciones = shuffleArray(opcionesConInfo);
+            });
+
+            indiceActual = 0;
+            respuestasUsuario = {};
+            marcadas = {};
+
+            // Interfaz
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('exam-screen').classList.remove('hidden');
+            document.getElementById('header-controls').classList.remove('hidden');
+            document.getElementById('progress-bar-container').classList.remove('hidden');
+            
+            const badge = document.getElementById('mode-badge');
+            if(modo === 'practica') {
+                badge.textContent = 'Práctica';
+                badge.className = 'bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider border border-blue-200';
+                document.getElementById('timer-display').classList.add('hidden');
+                document.getElementById('btn-check').classList.remove('hidden');
+            } else {
+                badge.textContent = 'Simulacro';
+                badge.className = 'bg-indigo-100 text-indigo-700 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider border border-indigo-200';
+                document.getElementById('timer-display').classList.remove('hidden');
+                document.getElementById('btn-check').classList.add('hidden');
+                iniciarTimer();
+            }
+
+            generarGrillaPreguntas();
+            renderizarPregunta();
+        }
+
+        function generarGrillaPreguntas() {
+            const grid = document.getElementById('question-grid');
+            grid.innerHTML = '';
+            preguntasActivas.forEach((p, i) => {
+                const btn = document.createElement('button');
+                btn.id = `grid-btn-${i}`;
+                btn.className = `w-10 h-10 rounded-lg text-sm font-semibold border-2 transition-all flex items-center justify-center relative
+                    ${i === indiceActual ? 'border-slate-800' : 'border-slate-200 text-slate-500 hover:border-slate-300'}`;
+                btn.textContent = i + 1;
+                btn.onclick = () => saltarA(i);
+                
+                // Indicador de marcada
+                const marker = document.createElement('div');
+                marker.id = `grid-marker-${i}`;
+                marker.className = 'absolute -top-1 -right-1 w-3 h-3 rounded-full hidden border-2 border-white';
+                btn.appendChild(marker);
+
+                grid.appendChild(btn);
+            });
+            actualizarGrilla();
+        }
+
+        function actualizarGrilla() {
+            preguntasActivas.forEach((p, i) => {
+                const btn = document.getElementById(`grid-btn-${i}`);
+                const marker = document.getElementById(`grid-marker-${i}`);
+                
+                // Estilo base de selección
+                btn.classList.remove('border-slate-800', 'border-blue-500');
+                if (i === indiceActual) {
+                    btn.classList.add('border-slate-800');
+                } else if (respuestasUsuario[p.id] !== undefined) {
+                    btn.classList.remove('border-slate-200', 'text-slate-500');
+                    btn.classList.add('bg-blue-50', 'border-blue-500', 'text-blue-700');
+                } else {
+                    btn.classList.add('border-slate-200', 'text-slate-500');
+                    btn.classList.remove('bg-blue-50', 'text-blue-700');
+                }
+
+                // Estilo de marcada
+                if (marcadas[p.id]) {
+                    marker.classList.remove('hidden');
+                    marker.classList.add('bg-amber-400');
+                } else {
+                    marker.classList.add('hidden');
+                }
+            });
+        }
+
+        function renderizarPregunta() {
+            const p = preguntasActivas[indiceActual];
+            document.getElementById('question-counter').textContent = `PREGUNTA ${indiceActual + 1} DE ${preguntasActivas.length}`;
+            document.getElementById('question-text').textContent = p.texto;
+            
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+            
+            // Ocultar feedback al cambiar de pregunta
+            document.getElementById('feedback-panel').classList.add('hidden');
+            
+            const isAnswered = respuestasUsuario[p.id] !== undefined;
+            const checkedInPractice = isAnswered && modoActual === 'practica' && respuestasUsuario[p.id].checked;
+
+            p.opciones.forEach((opt, idx) => {
+                const label = document.createElement('label');
+                label.className = `option-label block w-full relative group cursor-pointer`;
+                
+                // Si en práctica ya se comprobó, bloquear
+                if (checkedInPractice) label.classList.add('pointer-events-none');
+
+                const isSelected = isAnswered && respuestasUsuario[p.id].selectedIndex === idx;
+                
+                let extraClasses = 'border-slate-200 bg-white text-slate-700';
+                
+                if (checkedInPractice) {
+                    if (opt.correcta) {
+                        extraClasses = 'option-correct';
+                    } else if (isSelected) {
+                        extraClasses = 'option-incorrect';
+                    } else {
+                        extraClasses = 'border-slate-200 bg-white opacity-50'; // Dim others
+                    }
+                }
+
+                label.innerHTML = `
+                    <input type="radio" name="q${p.id}" value="${idx}" class="option-input" ${isSelected ? 'checked' : ''} onchange="seleccionarOpcion(${idx})">
+                    <div class="option-content border-2 rounded-xl p-4 flex items-start gap-3 transition-all ${extraClasses}">
+                        <div class="flex-shrink-0 mt-0.5">
+                            <div class="w-6 h-6 rounded-full border-2 flex items-center justify-center transition-colors
+                                ${checkedInPractice && opt.correcta ? 'border-green-600 bg-green-100 text-green-600' : 
+                                 checkedInPractice && isSelected ? 'border-red-600 bg-red-100 text-red-600' : 
+                                 'border-slate-300 group-hover:border-blue-400'} radio-circle">
+                                ${checkedInPractice && opt.correcta ? '<i class="ph-bold ph-check text-sm"></i>' : 
+                                  checkedInPractice && isSelected ? '<i class="ph-bold ph-x text-sm"></i>' : 
+                                  '<div class="w-2.5 h-2.5 bg-blue-600 rounded-full scale-0 transition-transform dot"></div>'}
+                            </div>
+                        </div>
+                        <span class="text-sm sm:text-base font-medium leading-snug">${opt.texto}</span>
+                    </div>
+                `;
+                optionsContainer.appendChild(label);
+            });
+
+            // Estilos para el circulo seleccionado en modo normal
+            if(!checkedInPractice) {
+                const inputs = optionsContainer.querySelectorAll('input');
+                inputs.forEach(input => {
+                    if(input.checked) {
+                        input.nextElementSibling.querySelector('.dot').classList.remove('scale-0');
+                        input.nextElementSibling.querySelector('.radio-circle').classList.add('border-blue-600');
+                    }
+                });
+            }
+
+            // Actualizar Icono de Bandera
+            const flagIcon = document.getElementById('icon-flag');
+            if (marcadas[p.id]) {
+                flagIcon.className = 'ph-fill ph-flag text-amber-500';
+            } else {
+                flagIcon.className = 'ph ph-flag';
+            }
+
+            // Actualizar botones prev/next
+            document.getElementById('btn-prev').disabled = indiceActual === 0;
+            
+            if (indiceActual === preguntasActivas.length - 1) {
+                document.getElementById('btn-next').classList.add('hidden');
+                document.getElementById('btn-finish').classList.remove('hidden');
+            } else {
+                document.getElementById('btn-next').classList.remove('hidden');
+                document.getElementById('btn-finish').classList.add('hidden');
+            }
+
+            // Progreso
+            const progress = ((indiceActual + 1) / preguntasActivas.length) * 100;
+            document.getElementById('progress-bar').style.width = `${progress}%`;
+
+            // Si ya comprobó en práctica, mostrar feedback de nuevo
+            if (checkedInPractice) {
+                mostrarFeedback(p, p.opciones[respuestasUsuario[p.id].selectedIndex].correcta);
+                document.getElementById('btn-check').disabled = true;
+                document.getElementById('btn-check').classList.add('opacity-50');
+            } else if (modoActual === 'practica') {
+                document.getElementById('btn-check').disabled = !isAnswered;
+                document.getElementById('btn-check').classList.toggle('opacity-50', !isAnswered);
+            }
+
+            actualizarGrilla();
+        }
+
+        function seleccionarOpcion(idx) {
+            const pId = preguntasActivas[indiceActual].id;
+            // Si en práctica ya se comprobó, no hacer nada
+            if (modoActual === 'practica' && respuestasUsuario[pId]?.checked) return;
+
+            respuestasUsuario[pId] = { selectedIndex: idx, checked: false };
+            
+            // Activar botón comprobar en práctica
+            if (modoActual === 'practica') {
+                document.getElementById('btn-check').disabled = false;
+                document.getElementById('btn-check').classList.remove('opacity-50');
+            }
+
+            // Estilos visuales del radio button sin recargar todo el render
+            const container = document.getElementById('options-container');
+            const dots = container.querySelectorAll('.dot');
+            const circles = container.querySelectorAll('.radio-circle');
+            
+            dots.forEach(d => d.classList.add('scale-0'));
+            circles.forEach(c => c.classList.remove('border-blue-600'));
+            
+            const selectedInput = container.querySelector(`input[value="${idx}"]`);
+            selectedInput.nextElementSibling.querySelector('.dot').classList.remove('scale-0');
+            selectedInput.nextElementSibling.querySelector('.radio-circle').classList.add('border-blue-600');
+
+            actualizarGrilla();
+        }
+
+        function checkAnswer() {
+            const p = preguntasActivas[indiceActual];
+            const answer = respuestasUsuario[p.id];
+            
+            if (!answer) return;
+
+            answer.checked = true; // Marcar como comprobado
+            const isCorrect = p.opciones[answer.selectedIndex].correcta;
+            
+            renderizarPregunta(); // Re-render para aplicar estilos de correcto/incorrecto
+        }
+
+        function mostrarFeedback(pregunta, esCorrecta) {
+            const panel = document.getElementById('feedback-panel');
+            const iconContainer = document.getElementById('feedback-icon');
+            const title = document.getElementById('feedback-title');
+            
+            panel.classList.remove('hidden');
+            
+            if (esCorrecta) {
+                panel.className = 'mt-6 p-5 rounded-xl border border-green-200 bg-green-50 fade-in block';
+                iconContainer.innerHTML = '<div class="w-8 h-8 bg-green-500 rounded-full text-white flex items-center justify-center"><i class="ph-bold ph-check"></i></div>';
+                title.textContent = '¡Correcto!';
+                title.className = 'font-bold text-green-800 mb-1';
+            } else {
+                panel.className = 'mt-6 p-5 rounded-xl border border-red-200 bg-red-50 fade-in block';
+                iconContainer.innerHTML = '<div class="w-8 h-8 bg-red-500 rounded-full text-white flex items-center justify-center"><i class="ph-bold ph-x"></i></div>';
+                title.textContent = 'Incorrecto';
+                title.className = 'font-bold text-red-800 mb-1';
+            }
+
+            document.getElementById('feedback-text').innerHTML = `<strong>Fundamento normativo:</strong><br>${pregunta.explicacion}`;
+        }
+
+        function toggleMarkForReview() {
+            const pId = preguntasActivas[indiceActual].id;
+            marcadas[pId] = !marcadas[pId];
+            
+            const flagIcon = document.getElementById('icon-flag');
+            if (marcadas[pId]) {
+                flagIcon.className = 'ph-fill ph-flag text-amber-500 fade-in';
+            } else {
+                flagIcon.className = 'ph ph-flag';
+            }
+            actualizarGrilla();
+        }
+
+        function nextQuestion() {
+            if (indiceActual < preguntasActivas.length - 1) {
+                indiceActual++;
+                renderizarPregunta();
+            }
+        }
+
+        function prevQuestion() {
+            if (indiceActual > 0) {
+                indiceActual--;
+                renderizarPregunta();
+            }
+        }
+
+        function saltarA(index) {
+            indiceActual = index;
+            renderizarPregunta();
+        }
+
+        function iniciarTimer() {
+            tiempoRestante = 20 * 60; // Reset a 20 min
+            const display = document.getElementById('time-left');
+            const container = document.getElementById('timer-display');
+            
+            clearInterval(timerInterval);
+            
+            timerInterval = setInterval(() => {
+                tiempoRestante--;
+                
+                let m = Math.floor(tiempoRestante / 60);
+                let s = tiempoRestante % 60;
+                display.textContent = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+                
+                if (tiempoRestante <= 300) { // 5 minutos
+                    container.classList.remove('border-slate-600', 'bg-slate-800/50');
+                    container.classList.add('border-red-500', 'bg-red-900/50', 'text-red-300', 'animate-pulse');
+                }
+
+                if (tiempoRestante <= 0) {
+                    clearInterval(timerInterval);
+                    terminarExamen(true); // Forzado por tiempo
+                }
+            }, 1000);
+        }
+
+        function terminarExamenConfirm() {
+            const totalRespondidas = Object.keys(respuestasUsuario).length;
+            if (totalRespondidas < preguntasActivas.length) {
+                document.getElementById('confirm-msg').textContent = `Has respondido ${totalRespondidas} de ${preguntasActivas.length} preguntas. ¿Seguro que deseas entregar la evaluación?`;
+                document.getElementById('confirm-modal').classList.remove('hidden');
+            } else {
+                terminarExamen();
+            }
+        }
+
+        function cerrarModal() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+        }
+
+        function terminarExamen(porTiempo = false) {
+            cerrarModal();
+            clearInterval(timerInterval);
+            
+            let correctas = 0;
+            let incorrectas = 0;
+            let omitidas = 0;
+
+            preguntasActivas.forEach(p => {
+                const answer = respuestasUsuario[p.id];
+                if (!answer) {
+                    omitidas++;
+                } else if (p.opciones[answer.selectedIndex].correcta) {
+                    correctas++;
+                } else {
+                    incorrectas++;
+                }
+            });
+
+            // Ocultar examen, mostrar resultados
+            document.getElementById('exam-screen').classList.add('hidden');
+            document.getElementById('header-controls').classList.add('hidden');
+            document.getElementById('progress-bar-container').classList.add('hidden');
+            
+            const resultScreen = document.getElementById('results-screen');
+            resultScreen.classList.remove('hidden');
+            
+            if(porTiempo) {
+                document.getElementById('result-subtitle').textContent = "Tiempo agotado. Reporte generado automáticamente.";
+                document.getElementById('result-subtitle').classList.add('text-red-500');
+            }
+
+            // Llenar estadísticas
+            document.getElementById('stat-correct').textContent = correctas;
+            document.getElementById('stat-incorrect').textContent = incorrectas;
+            document.getElementById('stat-omitted').textContent = omitidas;
+
+            // Calcular y animar circulo
+            const porcentaje = Math.round((correctas / preguntasActivas.length) * 100);
+            const circle = document.getElementById('result-circle');
+            const percentText = document.getElementById('result-percentage');
+            const statusBadge = document.getElementById('status-badge');
+            
+            setTimeout(() => {
+                circle.setAttribute('stroke-dasharray', `${porcentaje}, 100`);
+                
+                // Animación de contador de números
+                let i = 0;
+                let step = porcentaje > 0 ? porcentaje/30 : 0; 
+                let countInterval = setInterval(() => {
+                    if (i >= porcentaje) {
+                        clearInterval(countInterval);
+                        percentText.textContent = `${porcentaje}%`;
+                    } else {
+                        i += step;
+                        percentText.textContent = `${Math.floor(i)}%`;
+                    }
+                }, 30);
+
+                // Determinar estado Aprobado/Reprobado (>= 70%)
+                if (porcentaje >= 70) {
+                    circle.style.stroke = '#10b981'; // emerald-500
+                    statusBadge.textContent = 'APROBADO';
+                    statusBadge.className = 'absolute bottom-0 bg-emerald-500 text-white px-5 py-1.5 rounded-full text-sm font-bold shadow-lg transform translate-y-1/2 tracking-widest';
+                    document.getElementById('result-title').textContent = '¡Felicidades, lograste aprobar!';
+                } else {
+                    circle.style.stroke = '#ef4444'; // red-500
+                    statusBadge.textContent = 'REPROBADO';
+                    statusBadge.className = 'absolute bottom-0 bg-red-500 text-white px-5 py-1.5 rounded-full text-sm font-bold shadow-lg transform translate-y-1/2 tracking-widest';
+                    document.getElementById('result-title').textContent = 'No alcanzaste el puntaje mínimo';
+                }
+
+            }, 100);
+
+            generarReporteDetallado();
+        }
+
+        function generarReporteDetallado() {
+            const container = document.getElementById('review-container');
+            container.innerHTML = '';
+
+            preguntasActivas.forEach((p, idx) => {
+                const answer = respuestasUsuario[p.id];
+                const optCorrecta = p.opciones.find(o => o.correcta);
+                const isOmitted = !answer;
+                const isCorrect = !isOmitted && p.opciones[answer.selectedIndex].correcta;
+
+                let cardClass = isCorrect ? 'border-l-4 border-l-emerald-500' : 
+                               (isOmitted ? 'border-l-4 border-l-slate-400' : 'border-l-4 border-l-red-500');
+
+                const card = document.createElement('div');
+                card.className = `bg-white p-5 rounded-r-xl border-t border-r border-b border-slate-100 shadow-sm mb-4 ${cardClass}`;
+                
+                let badgeHTML = '';
+                if(isCorrect) badgeHTML = `<span class="px-2 py-1 bg-emerald-100 text-emerald-700 text-xs font-bold rounded">Correcto</span>`;
+                else if(isOmitted) badgeHTML = `<span class="px-2 py-1 bg-slate-200 text-slate-700 text-xs font-bold rounded">Omitida</span>`;
+                else badgeHTML = `<span class="px-2 py-1 bg-red-100 text-red-700 text-xs font-bold rounded">Incorrecto</span>`;
+
+                let userAnsText = isOmitted ? '<span class="italic text-slate-400">No respondiste</span>' : p.opciones[answer.selectedIndex].texto;
+
+                card.innerHTML = `
+                    <div class="flex items-start justify-between mb-3 gap-4">
+                        <h4 class="font-bold text-slate-800 text-sm">Pregunta ${idx + 1}: ${p.texto}</h4>
+                        ${badgeHTML}
+                    </div>
+                    <div class="text-sm space-y-2 mb-4">
+                        <div class="bg-slate-50 p-3 rounded-lg border border-slate-100">
+                            <span class="font-semibold text-slate-600 block mb-1 text-xs uppercase">Tu respuesta:</span>
+                            <span class="${isCorrect ? 'text-emerald-700 font-medium' : 'text-slate-700'}">${userAnsText}</span>
+                        </div>
+                        ${!isCorrect ? `
+                        <div class="bg-emerald-50 p-3 rounded-lg border border-emerald-100">
+                            <span class="font-semibold text-emerald-800 block mb-1 text-xs uppercase">Respuesta correcta:</span>
+                            <span class="text-emerald-700 font-medium">${optCorrecta.texto}</span>
+                        </div>
+                        ` : ''}
+                    </div>
+                    <div class="bg-blue-50/50 p-3 rounded text-sm text-slate-600 border border-blue-100/50">
+                        <strong class="text-blue-800 text-xs uppercase">Fundamento:</strong><br>
+                        ${p.explicacion}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+    </script>
+<!-- Protection Script -->
+<style>
+    body {
+        -webkit-user-select: none;
+        -moz-user-select: none;
+        -ms-user-select: none;
+        user-select: none;
+    }
+</style>
+<script>
+    document.addEventListener('contextmenu', e => e.preventDefault());
+    document.addEventListener('keydown', e => {
+        if(e.key === 'F12' || (e.ctrlKey && e.shiftKey && ['I','J','C','i','j','c'].includes(e.key)) || (e.ctrlKey && ['U','u','S','s','P','p'].includes(e.key))) {
+            e.preventDefault();
+        }
+    });
+    document.addEventListener('dragstart', e => e.preventDefault());
+</script>
+</body>
+</html>
